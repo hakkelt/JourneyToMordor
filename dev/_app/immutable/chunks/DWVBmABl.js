@@ -1,0 +1,1 @@
+import{a as e}from"./edRwRudg.js";import"./ajtTC2Xe.js";var t=e([]);function n(e,n,r=3500){let i={id:Date.now()+Math.floor(Math.random()*1e3),type:e,message:n};t.update(e=>[...e,i]),setTimeout(()=>{t.update(e=>e.filter(e=>e.id!==i.id))},r)}function r(e){t.update(t=>t.filter(t=>t.id!==e))}export{t as n,n as r,r as t};

@@ -1,0 +1,1 @@
+var e=1.60934;function t(t,n){return n===`miles`?t*e:t}function n(e,t,n=1){return(t===`miles`?e*.621371:e).toFixed(n)}export{n,t as r,e as t};
