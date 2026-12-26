@@ -622,6 +622,26 @@ describe('Storage', () => {
 		expect(loadData().logs).toHaveLength(0);
 	});
 
+	it('deleteUserAccount should delete nothing when the sign-in is too old', async () => {
+		const { deleteDoc } = await import('firebase/firestore');
+		vi.mocked(deleteDoc).mockClear();
+		const lastSignInTime = new Date(Date.now() - 60 * 60 * 1000).toUTCString();
+		const user = { uid: 'test-uid', metadata: { lastSignInTime } } as User;
+
+		await expect(deleteUserAccount(user)).rejects.toMatchObject({
+			code: 'auth/requires-recent-login'
+		});
+		expect(deleteDoc).not.toHaveBeenCalled();
+	});
+
+	it('loadData should drop malformed entries and unknown fields', () => {
+		const good = { id: 1, date: '2026-01-01', distance: 5, note: 'ok' };
+		const logs = [{ ...good, extra: 'x' }, null, { id: 2, date: 'nope', distance: 1 }, { id: 3 }];
+		localStorageMock.setItem(STORAGE_KEY, JSON.stringify({ logs, deletedLogIds: [4, 'x'] }));
+
+		expect(loadData()).toEqual({ logs: [good], unit: 'km', deletedLogIds: [4] });
+	});
+
 	it('should support Google authentication', async () => {
 		const { googleProvider } = await import('./firebase');
 		expect(googleProvider).toBeDefined();

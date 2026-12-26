@@ -14,6 +14,27 @@ const config = {
 		adapter: adapter({
 			fallback: '404.html'
 		}),
+		// Emitted as a <meta> tag, since GitHub Pages cannot send custom headers.
+		csp: {
+			mode: 'hash',
+			directives: {
+				'default-src': ['self'],
+				'script-src': ['self', 'https://apis.google.com'],
+				// Svelte transitions and inline style attributes need unsafe-inline.
+				'style-src': ['self', 'unsafe-inline'],
+				'img-src': ['self', 'data:', 'blob:', 'https://*.googleusercontent.com'],
+				'font-src': ['self', 'data:'],
+				// Firebase Auth and Firestore.
+				'connect-src': ['self', 'https://*.googleapis.com', 'https://apis.google.com'],
+				// Firebase Auth's Google sign-in helper.
+				'frame-src': ['https://journeytomordor-98c3d.firebaseapp.com'],
+				'worker-src': ['self'],
+				'manifest-src': ['self'],
+				'object-src': ['none'],
+				'base-uri': ['self'],
+				'form-action': ['self']
+			}
+		},
 		paths: {
 			base: process.env.BASE_PATH || ''
 		}

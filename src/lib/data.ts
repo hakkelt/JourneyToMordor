@@ -8,6 +8,7 @@ export interface MilestoneCredit {
 }
 
 import type { Picture } from 'vite-imagetools';
+import { MILES_TO_KM } from './units';
 
 export interface Milestone {
 	id: number;
@@ -28,8 +29,6 @@ const milestoneImages = import.meta.glob('./assets/images/milestones/*.webp', {
 	eager: true,
 	query: 'enhanced'
 });
-
-const MILES_TO_KM = 1.60934;
 
 export const LOCATIONS: Milestone[] = [
 	{

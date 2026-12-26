@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One document per user, readable and writable only by that user.
+    // Everything not matched here is denied by default.
+    match /users/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isValidJourney(data) {
+        return data.keys().hasOnly(['logs', 'unit', 'deletedLogIds'])
+          && data.keys().hasAll(['logs', 'unit', 'deletedLogIds'])
+          && data.logs is list
+          && data.logs.size() <= 20000
+          && data.deletedLogIds is list
+          && data.deletedLogIds.size() <= 50000
+          && data.unit in ['km', 'miles'];
+      }
+
+      allow get, delete: if isOwner();
+      allow create, update: if isOwner() && isValidJourney(request.resource.data);
+    }
+  }
+}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { storageMode } from '$lib/storage';
 	import { user } from '$lib/stores/auth';
@@ -34,7 +34,7 @@
 			<nav class="hidden items-center gap-2 md:flex">
 				<a
 					href={resolve('/')}
-					class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {$page.url.pathname ===
+					class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {page.url.pathname ===
 					resolve('/')
 						? 'bg-ring-600/20 text-ring-400'
 						: 'text-slate-400 hover:bg-earth-800 hover:text-slate-200'}"
@@ -45,7 +45,7 @@
 					href={resolve('/logs')}
 					onclick={preventWhenModeMissing}
 					aria-disabled={!$storageMode || ($storageMode === 'cloud' && !$user)}
-					class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {$page.url.pathname.startsWith(
+					class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {page.url.pathname.startsWith(
 						resolve('/logs')
 					)
 						? 'bg-ring-600/20 text-ring-400'
@@ -60,7 +60,7 @@
 					href={resolve('/my-data')}
 					onclick={preventWhenModeMissing}
 					aria-disabled={!$storageMode || ($storageMode === 'cloud' && !$user)}
-					class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {$page.url.pathname.startsWith(
+					class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {page.url.pathname.startsWith(
 						resolve('/my-data')
 					)
 						? 'bg-ring-600/20 text-ring-400'
@@ -94,14 +94,14 @@
 	<nav class="flex h-12 border-t border-earth-800 bg-earth-900 md:hidden">
 		<a
 			href={resolve('/')}
-			class="flex flex-1 items-center justify-center text-xs font-medium transition-all {$page.url
+			class="flex flex-1 items-center justify-center text-xs font-medium transition-all {page.url
 				.pathname === resolve('/')
 				? 'text-ring-400'
 				: 'text-slate-400'}"
 		>
 			<span class="flex flex-col items-center">
 				<span
-					class="mb-1 h-1 w-8 rounded-full {$page.url.pathname === resolve('/')
+					class="mb-1 h-1 w-8 rounded-full {page.url.pathname === resolve('/')
 						? 'bg-ring-400'
 						: 'bg-transparent'}"
 				></span>
@@ -112,7 +112,7 @@
 			href={resolve('/logs')}
 			onclick={preventWhenModeMissing}
 			aria-disabled={!$storageMode || ($storageMode === 'cloud' && !$user)}
-			class="flex flex-1 items-center justify-center text-xs font-medium transition-all {$page.url.pathname.startsWith(
+			class="flex flex-1 items-center justify-center text-xs font-medium transition-all {page.url.pathname.startsWith(
 				resolve('/logs')
 			)
 				? 'text-ring-400'
@@ -122,7 +122,7 @@
 		>
 			<span class="flex flex-col items-center">
 				<span
-					class="mb-1 h-1 w-8 rounded-full {$page.url.pathname.startsWith(resolve('/logs'))
+					class="mb-1 h-1 w-8 rounded-full {page.url.pathname.startsWith(resolve('/logs'))
 						? 'bg-ring-400'
 						: 'bg-transparent'}"
 				></span>
@@ -133,7 +133,7 @@
 			href={resolve('/my-data')}
 			onclick={preventWhenModeMissing}
 			aria-disabled={!$storageMode || ($storageMode === 'cloud' && !$user)}
-			class="flex flex-1 items-center justify-center text-xs font-medium transition-all {$page.url.pathname.startsWith(
+			class="flex flex-1 items-center justify-center text-xs font-medium transition-all {page.url.pathname.startsWith(
 				resolve('/my-data')
 			)
 				? 'text-ring-400'
@@ -143,7 +143,7 @@
 		>
 			<span class="flex flex-col items-center">
 				<span
-					class="mb-1 h-1 w-8 rounded-full {$page.url.pathname.startsWith(resolve('/my-data'))
+					class="mb-1 h-1 w-8 rounded-full {page.url.pathname.startsWith(resolve('/my-data'))
 						? 'bg-ring-400'
 						: 'bg-transparent'}"
 				></span>

@@ -41,10 +41,10 @@ test.describe('Unit Selection', () => {
 		await expect(page.getByText('10.00 km')).toBeVisible();
 
 		// Switch to Dashboard
-		await page.getByRole('link', { name: 'Dashboard' }).click();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
 
 		// Verify dashboard stats show km
-		await expect(page.getByText('10.0 km')).toBeVisible();
+		await expect(page.getByText('10.0 km', { exact: true })).toBeVisible();
 	});
 
 	test('should allow first entry with default km without explicit unit selection', async ({
@@ -81,10 +81,10 @@ test.describe('Unit Selection', () => {
 		await expect(page.getByLabel('Distance (miles)')).toBeVisible();
 
 		// Switch to Dashboard
-		await page.getByRole('link', { name: 'Dashboard' }).click();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
 
 		// Verify dashboard stats show miles
-		await expect(page.getByText(/6\.2 miles/)).toBeVisible();
+		await expect(page.getByText('6.2 miles', { exact: true })).toBeVisible();
 	});
 
 	test('should convert miles to km when logging with miles selected', async ({ page }) => {
@@ -123,7 +123,7 @@ test.describe('Unit Selection', () => {
 		await expect(page.getByText('5.00 miles')).toBeVisible();
 	});
 
-	test('should update chart axis labels when unit changes', async ({ page }) => {
+	test('should update the map when unit changes', async ({ page }) => {
 		// Add an entry
 		await page.getByRole('link', { name: 'Logs' }).first().click();
 		await chooseFirstEntryUnit(page, 'km');
@@ -132,21 +132,15 @@ test.describe('Unit Selection', () => {
 		await page.getByRole('button', { name: 'Add Entry' }).click();
 
 		// Go to Dashboard
-		await page.getByRole('link', { name: 'Dashboard' }).click();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
 
-		// Wait for chart to render
-		await page.waitForTimeout(500);
+		await expect(page.getByText('You, 10.0 km')).toBeVisible();
 
 		// Switch to miles
 		await changeUnitFromMyData(page, 'miles');
-		await page.getByRole('link', { name: 'Dashboard' }).click();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
 
-		// Wait for chart to update
-		await page.waitForTimeout(500);
-
-		// Verify chart updated (check canvas exists - detailed chart inspection would require more complex testing)
-		const canvas = page.locator('canvas');
-		await expect(canvas).toBeVisible();
+		await expect(page.getByText('You, 6.2 miles')).toBeVisible();
 	});
 
 	test('should handle multiple log entries with unit switching', async ({ page }) => {
@@ -181,10 +175,10 @@ test.describe('Unit Selection', () => {
 		await expect(page.getByText(/4\.83 km/)).toBeVisible(); // 3 miles ≈ 4.83 km
 
 		// Go to Dashboard and verify total
-		await page.getByRole('link', { name: 'Dashboard' }).click();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
 
 		// Total should be ~9.83 km (5 + 4.83)
-		await expect(page.getByText(/9\.8 km/)).toBeVisible();
+		await expect(page.getByText('9.8 km', { exact: true })).toBeVisible();
 	});
 
 	test('should show correct unit in dashboard stats after switching', async ({ page }) => {
@@ -196,18 +190,19 @@ test.describe('Unit Selection', () => {
 		await page.getByRole('button', { name: 'Add Entry' }).click();
 
 		// Go to Dashboard
-		await page.getByRole('link', { name: 'Dashboard' }).click();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
 
 		// Verify initial km display
 		await expect(page.getByText('Total Distance').first()).toBeVisible();
-		await expect(page.getByText('100.0 km')).toBeVisible();
+		await expect(page.getByText('100.0 km', { exact: true })).toBeVisible();
 
 		// Switch to miles
 		await changeUnitFromMyData(page, 'miles');
-		await page.getByRole('link', { name: 'Dashboard' }).click();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
 
 		// Verify all stats updated to miles
-		await expect(page.getByText(/62\.1 miles/)).toBeVisible();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
+		await expect(page.getByText('62.1 miles', { exact: true })).toBeVisible();
 	});
 
 	test('should maintain unit selection when navigating between tabs', async ({ page }) => {
@@ -217,7 +212,7 @@ test.describe('Unit Selection', () => {
 		await expect(page.getByLabel('Distance (miles)')).toBeVisible();
 
 		// Go back to Dashboard
-		await page.getByRole('link', { name: 'Dashboard' }).click();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
 
 		// Go to Log Journey again
 		await page.getByRole('link', { name: 'Logs' }).first().click();
@@ -229,7 +224,7 @@ test.describe('Unit Selection', () => {
 		await changeUnitFromMyData(page, 'km');
 
 		// Navigate between tabs
-		await page.getByRole('link', { name: 'Dashboard' }).click();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
 		await page.getByRole('link', { name: 'Logs' }).first().click();
 
 		// Should be km

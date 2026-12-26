@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { auth, googleProvider } from '$lib/firebase';
 	import {
+		browserPopupRedirectResolver,
 		signInWithPopup,
 		createUserWithEmailAndPassword,
 		signInWithEmailAndPassword,
@@ -25,7 +26,7 @@
 		loading = true;
 		error = '';
 		try {
-			await signInWithPopup(auth, provider);
+			await signInWithPopup(auth, provider, browserPopupRedirectResolver);
 			if (onAuthSuccess) {
 				onAuthSuccess();
 			} else {
@@ -58,7 +59,11 @@
 		} catch (e: unknown) {
 			const err = e as { code?: string; message?: string };
 			console.error('Email sign-in failed:', e);
-			if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+			if (
+				err.code === 'auth/invalid-credential' ||
+				err.code === 'auth/user-not-found' ||
+				err.code === 'auth/wrong-password'
+			) {
 				error = 'Invalid email or password';
 			} else {
 				error = err.message || 'Failed to sign in';

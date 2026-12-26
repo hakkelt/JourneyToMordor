@@ -9,7 +9,8 @@
 		isInstalledPWA
 	} from '$lib/storage';
 	import { LOCATIONS } from '$lib/data';
-	import ProgressChart from './ProgressChart.svelte';
+	import JourneyMap from './JourneyMap.svelte';
+	import { formatDistance } from '$lib/units';
 	import InstallPrompt from './InstallPrompt.svelte';
 	import whereAreWeGoing from '$lib/assets/where-are-we-going.jpg?enhanced';
 	import { resolve } from '$app/paths';
@@ -28,15 +29,9 @@
 	let totalDistance = $derived(logs.reduce((sum, log) => sum + log.distance, 0));
 
 	// Display helpers
-	const KM_TO_MILES = 0.621371;
-	function formatDist(km: number): string {
-		if (unit === 'miles') return (km * KM_TO_MILES).toFixed(1);
-		return km.toFixed(1);
-	}
+	const formatDist = (km: number): string => formatDistance(km, unit);
 	let unitLabel = $derived(unit === 'miles' ? 'miles' : 'km');
 
-	// reverse findIndex returns index from the end. We need index from start.
-	// Actually easier:
 	let reachedMilestones = $derived(LOCATIONS.filter((m) => totalDistance >= m.distance));
 	let currentLocation = $derived(reachedMilestones[reachedMilestones.length - 1] || LOCATIONS[0]);
 
@@ -317,11 +312,7 @@
 			</div>
 		</div>
 
-		<!-- Progress Chart -->
-		<div class="mt-8">
-			<h3 class="mb-4 font-serif text-3xl text-slate-800 dark:text-slate-100">You vs Frodo</h3>
-			<ProgressChart {logs} {unit} />
-		</div>
+		<JourneyMap {logs} {unit} />
 
 		<!-- Challenge Info -->
 		<div class="mt-12 border-t border-slate-200 pt-6 dark:border-slate-600">

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { LogEntry } from '$lib/storage';
+	import { formatDistance, toKm } from '$lib/units';
 	import { convertToCSV, downloadCSV, parseCSV } from '$lib/csv';
 	import { user } from '$lib/stores/auth';
 	import { isOnline, hasPendingSync } from '$lib/stores/network';
@@ -21,9 +22,6 @@
 	let distance = $state<number | null>(null);
 	let note = $state('');
 
-	const MILES_TO_KM = 1.60934;
-	const KM_TO_MILES = 0.621371;
-
 	function handleSubmit(e: Event) {
 		e.preventDefault();
 		if (!distance || distance <= 0) return;
@@ -32,14 +30,9 @@
 			hasSelectedUnitForFirstEntry = true;
 		}
 
-		let distanceInKm = distance;
-		if (unit === 'miles') {
-			distanceInKm = distance * MILES_TO_KM;
-		}
-
 		onAdd({
 			date,
-			distance: distanceInKm,
+			distance: toKm(distance, unit),
 			note
 		});
 
@@ -68,8 +61,7 @@
 	});
 
 	function formatDist(km: number): string {
-		if (unit === 'miles') return (km * KM_TO_MILES).toFixed(2);
-		return km.toFixed(2);
+		return formatDistance(km, unit, 2);
 	}
 
 	function handleDownloadCSV() {

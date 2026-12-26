@@ -1,0 +1,332 @@
+<script lang="ts">
+	import type { LogEntry } from '$lib/storage';
+	import { getStartDate } from '$lib/storage';
+	import { FRODO_JOURNEY, LOCATIONS } from '$lib/data';
+	import { formatDistance, type DistanceUnit } from '$lib/units';
+	import { placeRegions } from '$lib/map/regions';
+	import MapTerrain from '$lib/map/MapTerrain.svelte';
+	import {
+		MAP_SIZE,
+		MILESTONE_POSITIONS,
+		buildRoute,
+		daysBetween,
+		frodoArrivalDay,
+		frodoDistanceOn,
+		placeLabels,
+		positionAt,
+		walkedPoints,
+		type Box,
+		type Point
+	} from '$lib/map/route';
+
+	interface Props {
+		logs: LogEntry[];
+		unit?: DistanceUnit;
+	}
+	let { logs, unit = 'km' }: Props = $props();
+
+	const route = buildRoute(LOCATIONS);
+	const journeyEnd = LOCATIONS[LOCATIONS.length - 1];
+	const toPolyline = (points: Point[]): string => points.map((p) => p.join(',')).join(' ');
+	const fullRoute = toPolyline(walkedPoints(route, journeyEnd.distance));
+
+	// Labelled first when there is no room for every name.
+	const LANDMARKS = [36, 1, 15, 25, 9, 21, 28, 11, 18, 31];
+	const NEARBY_SIZE = 320;
+	const HIT_RADIUS_PX = 22;
+
+	let mapWidth = $state(0);
+	let zoomed = $state(false);
+	let selectedByUser = $state<number | null>(null);
+	let hovered = $state<number | null>(null);
+
+	// Where you both are
+	let totalKm = $derived(logs.reduce((sum, log) => sum + log.distance, 0));
+	let day = $derived(
+		Math.max(0, daysBetween(getStartDate(logs), new Date().toISOString().split('T')[0]))
+	);
+	let frodoKm = $derived(frodoDistanceOn(day, FRODO_JOURNEY));
+	let you = $derived(positionAt(route, totalKm));
+	let frodo = $derived(positionAt(route, frodoKm));
+	let walked = $derived(toPolyline(walkedPoints(route, totalKm)));
+
+	const lastReached = (km: number): (typeof LOCATIONS)[number] =>
+		LOCATIONS.findLast((m) => m.distance <= km) ?? LOCATIONS[0];
+
+	let comparison = $derived.by(() => {
+		const gap = totalKm - frodoKm;
+		const frodoPlace = lastReached(frodoKm).name;
+		if (totalKm >= journeyEnd.distance)
+			return 'You have reached Mount Doom. The Ring is destroyed!';
+		if (Math.abs(gap) < 0.05) return `Day ${day}: you and Frodo are side by side at ${frodoPlace}.`;
+		const distance = `${formatDistance(Math.abs(gap), unit)} ${unit}`;
+		return `Day ${day}: you are ${distance} ${gap > 0 ? 'ahead of' : 'behind'} Frodo, who last passed ${frodoPlace}.`;
+	});
+
+	// View
+	let view = $derived.by((): Box => {
+		if (!zoomed) return { x: 0, y: 0, width: MAP_SIZE, height: MAP_SIZE };
+		const clamp = (center: number): number =>
+			Math.min(MAP_SIZE - NEARBY_SIZE, Math.max(0, center - NEARBY_SIZE / 2));
+		return { x: clamp(you[0]), y: clamp(you[1]), width: NEARBY_SIZE, height: NEARBY_SIZE };
+	});
+	/** Size of one screen pixel in map units, so markers and text keep their size when zoomed. */
+	let px = $derived(view.width / (mapWidth || 800));
+
+	// When the two of you are close together, move the markers apart so both stay visible.
+	let markers = $derived.by(() => {
+		const distance = Math.hypot(you[0] - frodo[0], you[1] - frodo[1]);
+		const shift = Math.max(0, 22 * px - distance) / 2;
+		return {
+			you: [you[0], you[1] - shift] as Point,
+			frodo: [frodo[0], frodo[1] + shift] as Point
+		};
+	});
+
+	// Selected milestone
+	let nextIndex = $derived.by(() => {
+		const index = LOCATIONS.findIndex((m) => m.distance > totalKm);
+		return index === -1 ? LOCATIONS.length - 1 : index;
+	});
+	let selectedIndex = $derived(selectedByUser ?? nextIndex);
+	let selected = $derived(LOCATIONS[selectedIndex]);
+
+	let labels = $derived.by(() => {
+		const firstIds = [hovered, selectedIndex]
+			.filter((index) => index !== null)
+			.map((index) => LOCATIONS[index].id);
+		const ids = [...new Set([...firstIds, ...LANDMARKS, ...LOCATIONS.map((m) => m.id)])];
+		const requests = ids
+			.filter((id) => zoomed || firstIds.includes(id) || LANDMARKS.includes(id))
+			.map((id) => ({
+				id,
+				text: LOCATIONS.find((m) => m.id === id)?.name ?? '',
+				at: MILESTONE_POSITIONS[id].at
+			}));
+
+		const around = ([x, y]: Point, radius: number): Box => ({
+			x: x - radius * px,
+			y: y - radius * px,
+			width: 2 * radius * px,
+			height: 2 * radius * px
+		});
+		return placeLabels(
+			requests,
+			view,
+			px,
+			[around(markers.you, 10), around(markers.frodo, 10)],
+			LOCATIONS.map((m) => around(MILESTONE_POSITIONS[m.id].at, 3))
+		);
+	});
+	let regions = $derived(
+		placeRegions(
+			view,
+			px,
+			labels.map((label) => label.box)
+		)
+	);
+
+	function milestoneNear(event: MouseEvent): number | null {
+		const svg = event.currentTarget as SVGSVGElement;
+		const bounds = svg.getBoundingClientRect();
+		const x = view.x + ((event.clientX - bounds.left) / bounds.width) * view.width;
+		const y = view.y + ((event.clientY - bounds.top) / bounds.height) * view.height;
+
+		let nearest: number | null = null;
+		let nearestDistance = HIT_RADIUS_PX * px;
+		LOCATIONS.forEach((milestone, index) => {
+			const [mx, my] = MILESTONE_POSITIONS[milestone.id].at;
+			const distance = Math.hypot(mx - x, my - y);
+			if (distance < nearestDistance) {
+				nearest = index;
+				nearestDistance = distance;
+			}
+		});
+		return nearest;
+	}
+
+	const buttonClass =
+		'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-500 dark:bg-slate-600 dark:text-slate-200 dark:hover:bg-slate-500';
+</script>
+
+<section
+	aria-labelledby="journey-map-title"
+	class="journey-map rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-600 dark:bg-slate-700"
+>
+	<div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+		<h3 id="journey-map-title" class="font-serif text-3xl text-slate-800 dark:text-slate-100">
+			You and Frodo
+		</h3>
+		<button type="button" class={buttonClass} onclick={() => (zoomed = !zoomed)}>
+			{zoomed ? 'Show whole journey' : 'Zoom to me'}
+		</button>
+	</div>
+
+	<p class="mb-3 text-slate-700 dark:text-slate-200" data-testid="map-comparison">{comparison}</p>
+
+	<div class="overflow-hidden rounded-md" bind:clientWidth={mapWidth}>
+		<!-- Picking a place with the pointer is a shortcut for the Previous/Next buttons below. -->
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+		<svg
+			viewBox="{view.x} {view.y} {view.width} {view.height}"
+			role="img"
+			aria-label="Map of the road from Bag End to Mount Doom. {comparison}"
+			class={['block aspect-square w-full', hovered !== null && 'cursor-pointer']}
+			onclick={(event) => (selectedByUser = milestoneNear(event) ?? selectedByUser)}
+			onpointermove={(event) => (hovered = milestoneNear(event))}
+			onpointerleave={() => (hovered = null)}
+		>
+			<rect class="land" width={MAP_SIZE} height={MAP_SIZE} />
+			<MapTerrain unit={px} {regions} />
+
+			<polyline
+				class="road"
+				points={fullRoute}
+				stroke-width={2 * px}
+				stroke-dasharray="{5 * px} {4 * px}"
+			/>
+			<polyline class="walked" points={walked} stroke-width={4 * px} data-testid="map-walked" />
+
+			{#each LOCATIONS as milestone, index (milestone.id)}
+				<circle
+					class={['stop', milestone.distance <= totalKm && 'reached']}
+					cx={MILESTONE_POSITIONS[milestone.id].at[0]}
+					cy={MILESTONE_POSITIONS[milestone.id].at[1]}
+					r={(index === selectedIndex ? 5.5 : 3) * px}
+					stroke-width={(index === selectedIndex ? 2.5 : 1.25) * px}
+				/>
+			{/each}
+
+			{#each labels as label (label.id)}
+				<text
+					class="label"
+					x={label.x}
+					y={label.y}
+					text-anchor={label.anchor}
+					font-size={12 * px}
+					font-weight={label.id === selected.id ? 700 : 400}
+					stroke-width={3 * px}>{label.text}</text
+				>
+			{/each}
+
+			<g data-testid="map-frodo" transform="translate({markers.frodo.join(' ')}) scale({px})">
+				<path class="marker frodo" d="M0 -9.5 L9.5 0 L0 9.5 L-9.5 0Z" />
+			</g>
+			<g data-testid="map-you" transform="translate({markers.you.join(' ')}) scale({px})">
+				<circle class="marker you" r="8.5" />
+			</g>
+		</svg>
+	</div>
+
+	<ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
+		<li class="flex items-center gap-2">
+			<svg class="h-4 w-4" viewBox="-11 -11 22 22" aria-hidden="true">
+				<circle class="marker you" r="8.5" />
+			</svg>
+			You, {formatDistance(totalKm, unit)}
+			{unit}
+		</li>
+		<li class="flex items-center gap-2">
+			<svg class="h-4 w-4" viewBox="-11 -11 22 22" aria-hidden="true">
+				<path class="marker frodo" d="M0 -9.5 L9.5 0 L0 9.5 L-9.5 0Z" />
+			</svg>
+			Frodo on day {day}, {formatDistance(frodoKm, unit)}
+			{unit}
+		</li>
+	</ul>
+
+	<div
+		class="mt-4 flex items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-600"
+	>
+		<button
+			type="button"
+			class={buttonClass}
+			aria-label="Previous place"
+			disabled={selectedIndex === 0}
+			onclick={() => (selectedByUser = selectedIndex - 1)}>←</button
+		>
+		<div class="text-center" aria-live="polite" data-testid="map-place">
+			<p class="font-bold text-slate-800 dark:text-slate-100">{selected.name}</p>
+			<p class="text-sm text-slate-600 dark:text-slate-300">
+				{formatDistance(selected.distance, unit)}
+				{unit} from Bag End ·
+				{selected.distance <= totalKm
+					? 'reached'
+					: `${formatDistance(selected.distance - totalKm, unit)} ${unit} to go`}
+				· Frodo: day {frodoArrivalDay(selected.distance, FRODO_JOURNEY)}
+			</p>
+		</div>
+		<button
+			type="button"
+			class={buttonClass}
+			aria-label="Next place"
+			disabled={selectedIndex === LOCATIONS.length - 1}
+			onclick={() => (selectedByUser = selectedIndex + 1)}>→</button
+		>
+	</div>
+</section>
+
+<style>
+	.journey-map {
+		--map-land: #f3e8cf;
+		--map-ink: #7d5e3f;
+		--map-region: #6b4f35;
+		--map-label: #2a1f16;
+		--map-water: #9dbcc4;
+		--map-tree: #a9b77f;
+		--map-mordor: #dccab0;
+		--map-you: #b45309;
+		--map-frodo: #1f62a8;
+	}
+	:global(.dark) .journey-map {
+		--map-land: #2a241c;
+		--map-ink: #8f7a5e;
+		--map-region: #c2ab88;
+		--map-label: #f5f1ea;
+		--map-water: #3d5a66;
+		--map-tree: #4d5a38;
+		--map-mordor: #1c1712;
+		--map-you: #d97706;
+		--map-frodo: #3987c5;
+	}
+	.land {
+		fill: var(--map-land);
+	}
+	.road,
+	.walked {
+		fill: none;
+		stroke-linejoin: round;
+	}
+	.road {
+		stroke: var(--map-label);
+		opacity: 0.6;
+	}
+	.walked {
+		stroke: var(--map-you);
+		stroke-linecap: round;
+	}
+	.stop {
+		fill: var(--map-land);
+		stroke: var(--map-label);
+	}
+	.stop.reached {
+		fill: var(--map-you);
+	}
+	.label {
+		fill: var(--map-label);
+		stroke: var(--map-land);
+		dominant-baseline: central;
+		paint-order: stroke;
+		stroke-linejoin: round;
+	}
+	.marker {
+		stroke: #fff;
+		stroke-width: 2;
+	}
+	.marker.you {
+		fill: var(--map-you, #b45309);
+	}
+	.marker.frodo {
+		fill: var(--map-frodo, #1f62a8);
+	}
+</style>

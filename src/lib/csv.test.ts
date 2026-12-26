@@ -119,3 +119,29 @@ NotADate,10`;
 		expect(logs[0].note).toBeUndefined();
 	});
 });
+
+describe('CSV safety', () => {
+	const entry = { id: 1, date: '2026-01-01', distance: 5 };
+
+	it.each(['=1+1', '+1', '-1', '@SUM(A1)'])(
+		'neutralizes the formula %s and restores it',
+		(note) => {
+			const csv = convertToCSV([{ ...entry, note }]);
+			expect(csv).toContain(`"'${note}"`);
+			expect(parseCSV(csv)[0].note).toBe(note);
+		}
+	);
+
+	it('rejects impossible dates and infinite distances', () => {
+		expect(() => parseCSV('Date,Distance (km)\n2026-02-30,5')).toThrow('Invalid date');
+		expect(() => parseCSV('Date,Distance (km)\n2026-01-01,Infinity')).toThrow('Invalid distance');
+	});
+
+	it('stores other date formats as YYYY-MM-DD', () => {
+		expect(parseCSV('Date,Distance (km)\n1/5/2026,5')[0].date).toBe('2026-01-05');
+	});
+
+	it('leaves out empty notes, because Firestore rejects undefined', () => {
+		expect(parseCSV('Date,Distance (km),Note\n2026-01-01,5,')[0]).not.toHaveProperty('note');
+	});
+});

@@ -18,10 +18,9 @@ import { auth, db } from './firebase';
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { type User, deleteUser } from 'firebase/auth';
 import { isOnline, hasPendingSync } from './stores/network';
+import { CLOUD_PENDING_USER_KEY, STORAGE_KEY, STORAGE_MODE_KEY } from './storage.keys';
 
-export const STORAGE_KEY = 'mordor_tracker_v1';
-export const STORAGE_MODE_KEY = 'mordor_storage_mode_v1';
-export const CLOUD_PENDING_USER_KEY = 'mordor_pending_cloud_user_v1';
+export { STORAGE_KEY, STORAGE_MODE_KEY, CLOUD_PENDING_USER_KEY };
 
 export const DEFAULT_STATE: LocalStorageSchema = {
 	logs: [],
@@ -90,13 +89,32 @@ export function loadData(): LocalStorageSchema {
 	return data;
 }
 
+/**
+ * Rebuilds a log entry from untrusted data (localStorage or Firestore), or returns null if it is
+ * unusable. An absent note is left out entirely, because Firestore rejects `undefined` values.
+ */
+function normalizeLog(input: unknown): LogEntry | null {
+	if (typeof input !== 'object' || input === null) return null;
+	const { id, date, distance, note } = input as Partial<LogEntry>;
+	if (!Number.isFinite(id) || !Number.isFinite(distance) || (distance as number) < 0) return null;
+	if (typeof date !== 'string' || Number.isNaN(Date.parse(date))) return null;
+
+	const log: LogEntry = { id: id as number, date, distance: distance as number };
+	if (typeof note === 'string') log.note = note;
+	return log;
+}
+
 function normalizeData(input: unknown): LocalStorageSchema {
 	const parsed =
 		typeof input === 'object' && input !== null ? (input as Partial<LocalStorageSchema>) : {};
 	return {
-		logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+		logs: Array.isArray(parsed.logs)
+			? parsed.logs.map(normalizeLog).filter((log) => log !== null)
+			: [],
 		unit: parsed.unit === 'miles' ? 'miles' : 'km',
-		deletedLogIds: Array.isArray(parsed.deletedLogIds) ? parsed.deletedLogIds : []
+		deletedLogIds: Array.isArray(parsed.deletedLogIds)
+			? parsed.deletedLogIds.filter((id) => Number.isFinite(id))
+			: []
 	};
 }
 
@@ -194,7 +212,7 @@ export async function syncWithFirestore(user: User): Promise<void> {
 
 			// Update remote if different
 			if (JSON.stringify(merged) !== JSON.stringify(remoteData)) {
-				await setDoc(userDocRef, merged);
+				await setDoc(userDocRef, normalizeData(merged));
 			}
 		} else {
 			// No remote data, upload local
@@ -279,7 +297,9 @@ async function syncOrQueue(user: User | null | undefined, data: LocalStorageSche
 	if (user) {
 		if (get(isOnline)) {
 			const userDocRef = doc(db, 'users', user.uid);
-			setDoc(userDocRef, data).catch((e) => console.error('Failed to save to firestore', e));
+			setDoc(userDocRef, normalizeData(data)).catch((e) =>
+				console.error('Failed to save to firestore', e)
+			);
 			if (!isInstalledPWA()) {
 				clearPendingCloudCache(false);
 			}
@@ -437,7 +457,18 @@ export function discardPendingCloudChangesAndResetMode(): void {
 	resetStorageMode();
 }
 
+// Firebase refuses to delete a user whose last sign-in is older than five minutes.
+const RECENT_LOGIN_MS = 4.5 * 60 * 1000;
+
 export async function deleteUserAccount(user: User): Promise<void> {
+	// Check this first: otherwise the journey data is deleted and then the account deletion fails.
+	const lastSignIn = Date.parse(user.metadata?.lastSignInTime ?? '');
+	if (Date.now() - lastSignIn > RECENT_LOGIN_MS) {
+		throw Object.assign(new Error('Recent sign-in required'), {
+			code: 'auth/requires-recent-login'
+		});
+	}
+
 	try {
 		const userDocRef = doc(db, 'users', user.uid);
 		await deleteDoc(userDocRef);

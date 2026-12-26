@@ -1,4 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Bilbo+Swash+Caps&family=Cinzel:wght@400;700&family=Lato:wght@400;700&display=swap');
+/* Fonts are bundled rather than loaded from Google Fonts, which would receive visitors' IPs. */
+@import '@fontsource/bilbo-swash-caps/latin-400.css';
+@import '@fontsource/bilbo-swash-caps/latin-ext-400.css';
+@import '@fontsource/cinzel/latin-400.css';
+@import '@fontsource/cinzel/latin-ext-400.css';
+@import '@fontsource/cinzel/latin-700.css';
+@import '@fontsource/cinzel/latin-ext-700.css';
+@import '@fontsource/lato/latin-400.css';
+@import '@fontsource/lato/latin-ext-400.css';
+@import '@fontsource/lato/latin-700.css';
+@import '@fontsource/lato/latin-ext-700.css';
 @import 'tailwindcss';
 
 @custom-variant dark (.dark &);

@@ -25,9 +25,6 @@ interface ExtendedRequestInit extends RequestInit {
 type ImageSource = string | { src: string; w?: string | number };
 type CacheImageInput = string | Picture;
 
-const GOOGLE_FONTS_STYLESHEET_URL =
-	'https://fonts.googleapis.com/css2?family=Bilbo+Swash+Caps&family=Cinzel:wght@400;700&family=Lato:wght@400;700&display=swap';
-
 async function checkSupport(dataUri: string): Promise<boolean> {
 	if (typeof Image === 'undefined') return false;
 	return new Promise((resolve) => {
@@ -63,42 +60,6 @@ export async function warmImageCache() {
 		(window as unknown as ExtendedWindow).requestIdleCallback(run);
 	} else {
 		setTimeout(run, 3000);
-	}
-}
-
-export async function warmFontCaches() {
-	if (typeof window === 'undefined' || !('caches' in window)) return;
-
-	try {
-		const stylesheetResponse = await fetch(GOOGLE_FONTS_STYLESHEET_URL, {
-			priority: 'low'
-		} as ExtendedRequestInit);
-
-		if (!stylesheetResponse.ok) return;
-
-		const stylesheetText = await stylesheetResponse.clone().text();
-		const stylesheetCache = await caches.open('google-fonts-cache');
-		await stylesheetCache.put(GOOGLE_FONTS_STYLESHEET_URL, stylesheetResponse.clone());
-
-		const fontUrlMatches = [...stylesheetText.matchAll(/url\(([^)]+)\)/g)];
-		const fontUrls = fontUrlMatches
-			.map((match) => match[1]?.trim().replace(/^['"]|['"]$/g, ''))
-			.filter((url): url is string => Boolean(url));
-
-		const fontCache = await caches.open('gstatic-fonts-cache');
-
-		for (const fontUrl of fontUrls) {
-			try {
-				const fontResponse = await fetch(fontUrl, { priority: 'low' } as ExtendedRequestInit);
-				if (fontResponse.ok) {
-					await fontCache.put(fontUrl, fontResponse.clone());
-				}
-			} catch {
-				// Ignore errors
-			}
-		}
-	} catch {
-		// Ignore errors
 	}
 }
 

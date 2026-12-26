@@ -12,12 +12,12 @@ A lightweight, privacy-focused web application to track your progress on the leg
 
 The "Walk to Mordor" is a fitness challenge inspired by J.R.R. Tolkien’s _The Lord of the Rings_. The goal is to walk, run, or hike the same distance Frodo and Sam travelled to destroy the One Ring.
 
-The total journey is approximately **1,779 miles (2,863 km)**, traditionally broken down into four major stages:
+The total journey is approximately **1,784 miles (2,871 km)**, traditionally broken down into four major stages:
 
 1.  **Hobbiton to Rivendell**: 458 miles (737 km) – Through the Old Forest and Bree.
 2.  **Rivendell to Lothlórien**: 462 miles (744 km) – Across the Misty Mountains and through Moria.
 3.  **Lothlórien to Rauros Falls**: 389 miles (626 km) – Down the Great River Anduin.
-4.  **Rauros Falls to Mount Doom**: 470 miles (756 km) – Through the Dead Marshes to the Heart of Mordor.
+4.  **Rauros Falls to Mount Doom**: 475 miles (764 km) – Through the Dead Marshes to the Heart of Mordor.
 
 ## 🧭 Why This Project? (Other Options)
 
@@ -35,7 +35,11 @@ This project is a hobby experiment created mostly through **vibe coding**. It wa
 
 ### 📜 Disclaimer
 
-_This project is a work of fan-fiction and is intended for personal use and fitness tracking only. It has **no affiliation** with the Tolkien Estate, Middle-earth Enterprises, or any other organizations. All references to "Middle-earth," "Mordor," and related names are trademarks of their respective owners._
+_This is an unofficial, non-commercial fan project for personal fitness tracking. It is **not affiliated with or endorsed by** the Tolkien Estate, Middle-earth Enterprises, Warner Bros., or any other rights holder. "The Lord of the Rings", "Middle-earth", "Mordor" and related names may be trademarks of their respective owners._
+
+### ⚖️ License
+
+The source code is available under the [MIT License](LICENSE). The images in `src/lib/assets` are **not** covered by it: they belong to their respective creators, listed on the app's Credits page.
 
 ## 🤝 How to Help
 
@@ -63,6 +67,14 @@ This project is built with **Svelte 5** and **Bun**.
     ```bash
     bun run build
     ```
+
+### Firestore Security Rules
+
+`firestore.rules` lets each user access only their own data. It is not deployed automatically. Compare it with the rules that are live in the Firebase console, then deploy it with:
+
+```bash
+bunx firebase-tools deploy --only firestore:rules --project <project-id>
+```
 
 ### Testing
 

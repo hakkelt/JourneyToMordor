@@ -7,12 +7,12 @@
 	import { theme } from '$lib/stores/theme';
 	import { browser } from '$app/environment';
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { authStateReady, user } from '$lib/stores/auth';
 	import { installPromptEvent, type BeforeInstallPromptEvent } from '$lib/stores/installPrompt';
-	import { warmFontCaches, warmImageCache } from '$lib/image-cache';
+	import { warmImageCache } from '$lib/image-cache';
 	import favicon from '$lib/assets/favicon-32.png';
 
 	let { children } = $props();
@@ -25,7 +25,7 @@
 		installedCachingStarted = true;
 
 		if ('serviceWorker' in navigator) {
-			const swUrl = `${resolve('/sw.js')}?installed=1`;
+			const swUrl = `${asset('/sw.js')}?installed=1`;
 			try {
 				await navigator.serviceWorker.register(swUrl);
 			} catch (error) {
@@ -34,7 +34,6 @@
 		}
 
 		warmImageCache();
-		void warmFontCaches();
 	}
 
 	$effect(() => {
@@ -47,8 +46,8 @@
 		if (!browser || !storageModeReady) return;
 
 		const isProtectedPath =
-			$page.url.pathname.startsWith(resolve('/logs')) ||
-			$page.url.pathname.startsWith(resolve('/my-data'));
+			page.url.pathname.startsWith(resolve('/logs')) ||
+			page.url.pathname.startsWith(resolve('/my-data'));
 
 		if (!$storageMode && isProtectedPath) {
 			goto(resolve('/'));
@@ -119,14 +118,18 @@
 
 	<footer class="bg-earth-900 py-6 text-center text-sm text-slate-400">
 		<div class="flex items-center justify-center gap-4">
-			<p>&copy; 2026 Tamás Hakkel. Not affiliated with Tolkien Estate.</p>
+			<p>
+				&copy; 2026 Tamás Hakkel. Unofficial fan project, not affiliated with or endorsed by the
+				Tolkien Estate or Middle-earth Enterprises.
+			</p>
 			<a
 				href="https://github.com/hakkelt/JourneyToMordor"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="inline-flex items-center text-ring-400 transition-colors hover:text-ring-300"
-				class:opacity-50={!$isOnline}
-				class:pointer-events-none={!$isOnline}
+				class={[
+					'inline-flex items-center text-ring-400 transition-colors hover:text-ring-300',
+					!$isOnline && 'pointer-events-none opacity-50'
+				]}
 				aria-label="GitHub Repository"
 			>
 				<svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -161,18 +164,20 @@
 				href="https://github.com/hakkelt/JourneyToMordor/discussions"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="text-ring-400 hover:text-ring-300 hover:underline"
-				class:opacity-50={!$isOnline}
-				class:pointer-events-none={!$isOnline}>Discussions</a
+				class={[
+					'text-ring-400 hover:text-ring-300 hover:underline',
+					!$isOnline && 'pointer-events-none opacity-50'
+				]}>Discussions</a
 			>
 			<span class="text-slate-600">|</span>
 			<a
 				href="https://github.com/hakkelt/JourneyToMordor/issues"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="text-ring-400 hover:text-ring-300 hover:underline"
-				class:opacity-50={!$isOnline}
-				class:pointer-events-none={!$isOnline}>Bug Reports</a
+				class={[
+					'text-ring-400 hover:text-ring-300 hover:underline',
+					!$isOnline && 'pointer-events-none opacity-50'
+				]}>Bug Reports</a
 			>
 		</p>
 	</footer>

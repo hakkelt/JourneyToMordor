@@ -155,6 +155,18 @@
 				class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-600 dark:bg-slate-700"
 			>
 				<h3 class="font-serif text-xl font-bold text-slate-800 dark:text-slate-100">
+					Journey Map & Fonts
+				</h3>
+				<p class="mt-2 text-slate-600 dark:text-slate-300">
+					The journey map was drawn for this app. Place positions are approximate. The fonts Bilbo
+					Swash Caps, Cinzel and Lato are used under the SIL Open Font License 1.1.
+				</p>
+			</div>
+
+			<div
+				class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-600 dark:bg-slate-700"
+			>
+				<h3 class="font-serif text-xl font-bold text-slate-800 dark:text-slate-100">
 					Tolkien Gateway
 				</h3>
 				<p class="mt-2 text-slate-600 dark:text-slate-300">
@@ -180,7 +192,9 @@
 			</h2>
 		</div>
 		<p class="text-slate-600 dark:text-slate-300">
-			All images used in this challenge are property of their respective creators.
+			All images used in this challenge are property of their respective creators and are not
+			covered by this project's MIT license. Listing a source here does not mean its owner has
+			approved the use.
 		</p>
 		<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
 			<div
@@ -263,8 +277,14 @@
 
 	<footer class="pt-8 text-center text-slate-500 dark:text-slate-400">
 		<p>
-			If you are the owner of any content displayed here and wish for it to be removed or attributed
-			differently, please contact us.
+			If you own any content displayed here and want it removed or attributed differently, please
+			<a
+				href="https://github.com/hakkelt/JourneyToMordor/issues"
+				target="_blank"
+				rel="noopener noreferrer"
+				class="font-medium text-ring-600 hover:underline dark:text-ring-400 dark:hover:text-ring-300"
+				>open an issue on GitHub</a
+			>. We will remove it on request.
 		</p>
 	</footer>
 </div>

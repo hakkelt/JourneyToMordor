@@ -1,6 +1,27 @@
 import type { LogEntry } from './storage';
+import { formatDistance, toKm, type DistanceUnit } from './units';
 
-const KM_TO_MILES = 0.621371;
+// Spreadsheets run cells that start with one of these characters as formulas.
+const FORMULA_START = /^[=+\-@\t\r]/;
+const ESCAPED_FORMULA_START = /^'(?=[=+\-@\t\r])/;
+
+function escapeNote(note: string): string {
+	const safe = FORMULA_START.test(note) ? `'${note}` : note;
+	return `"${safe.replace(/"/g, '""')}"`;
+}
+
+/** Returns the date as YYYY-MM-DD, or null if it is not a real date. */
+function toIsoDate(text: string): string | null {
+	const iso = /^\d{4}-\d{2}-\d{2}$/.test(text);
+	const parsed = new Date(iso ? `${text}T00:00:00Z` : text);
+	if (Number.isNaN(parsed.getTime())) return null;
+	// Rejects dates that JavaScript rolls over, such as February 30.
+	if (iso) return parsed.toISOString().startsWith(text) ? text : null;
+
+	const month = String(parsed.getMonth() + 1).padStart(2, '0');
+	const day = String(parsed.getDate()).padStart(2, '0');
+	return `${parsed.getFullYear()}-${month}-${day}`;
+}
 
 /**
  * Converts log entries to CSV format
@@ -8,7 +29,7 @@ const KM_TO_MILES = 0.621371;
  * @param unit - Unit to use for distance ('km' or 'miles')
  * @returns CSV string
  */
-export function convertToCSV(logs: LogEntry[], unit: 'km' | 'miles' = 'km'): string {
+export function convertToCSV(logs: LogEntry[], unit: DistanceUnit = 'km'): string {
 	// CSV Header
 	const headers = ['Date', `Distance (${unit})`, 'Note'];
 	const rows = [headers.join(',')];
@@ -18,9 +39,8 @@ export function convertToCSV(logs: LogEntry[], unit: 'km' | 'miles' = 'km'): str
 
 	// Add data rows
 	for (const log of sortedLogs) {
-		const distance =
-			unit === 'miles' ? (log.distance * KM_TO_MILES).toFixed(2) : log.distance.toFixed(2);
-		const note = log.note ? `"${log.note.replace(/"/g, '""')}"` : ''; // Escape quotes in notes
+		const distance = formatDistance(log.distance, unit, 2);
+		const note = log.note ? escapeNote(log.note) : '';
 		rows.push([log.date, distance, note].join(','));
 	}
 
@@ -102,8 +122,7 @@ export function parseCSV(content: string): LogEntry[] {
 	}
 
 	// Check for unit in distance header
-	const isMiles = headers[distanceIndex].includes('miles');
-	const MILES_TO_KM = 1.60934;
+	const unit: DistanceUnit = headers[distanceIndex].includes('miles') ? 'miles' : 'km';
 
 	const logs: LogEntry[] = [];
 
@@ -116,29 +135,23 @@ export function parseCSV(content: string): LogEntry[] {
 
 		const dateStr = fields[dateIndex];
 		const distStr = fields[distanceIndex];
-		const note = noteIndex !== -1 ? fields[noteIndex] : '';
+		const note = noteIndex !== -1 ? fields[noteIndex]?.replace(ESCAPED_FORMULA_START, '') : '';
 
-		// Validate Date (YYYY-MM-DD or similar) - minimal check
-		// If it's not a valid date, skipping might be safer or throwing.
-		// Let's assume standard YYYY-MM-DD for now as that's what we export.
-		if (!dateStr || isNaN(Date.parse(dateStr))) {
+		const date = toIsoDate(dateStr);
+		if (!date) {
 			throw new Error(`Invalid date on line ${i + 1}: ${dateStr}`);
 		}
 
-		let distance = parseFloat(distStr);
-		if (isNaN(distance) || distance < 0) {
+		const distance = parseFloat(distStr);
+		if (!Number.isFinite(distance) || distance < 0) {
 			throw new Error(`Invalid distance on line ${i + 1}: ${distStr}`);
-		}
-
-		if (isMiles) {
-			distance = distance * MILES_TO_KM;
 		}
 
 		logs.push({
 			id: Date.now() + i, // Generate unique IDs
-			date: dateStr,
-			distance,
-			note: note || undefined
+			date,
+			distance: toKm(distance, unit),
+			...(note ? { note } : {})
 		});
 	}
 

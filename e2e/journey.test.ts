@@ -53,8 +53,10 @@ test.describe('Journey to Mordor', () => {
 
 		// Should see dashboard stats instead of welcome message
 		await expect(page.getByText('Total Distance').first()).toBeVisible();
-		await expect(page.getByText('10.0 km')).toBeVisible();
-		await expect(page.getByText("Edge of Farmer Maggot's Field")).toBeVisible(); // Current location (8km passed)
+		await expect(page.getByText('10.0 km', { exact: true })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { name: "Edge of Farmer Maggot's Field" })
+		).toBeVisible(); // Current location (8km passed)
 
 		// 6. Delete entry
 		await page.getByRole('link', { name: 'Logs' }).click();
