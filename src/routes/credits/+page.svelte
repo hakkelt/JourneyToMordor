@@ -13,7 +13,7 @@
 
 	// Map locations to a simplified credit object for display
 	const combinedCredits = LOCATIONS.map((loc) => {
-		let displayText = '';
+		let displayText: string;
 		const imageUrl = typeof loc.image === 'string' ? loc.image : loc.image.img.src;
 		let href = imageUrl;
 
