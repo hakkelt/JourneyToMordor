@@ -10,13 +10,16 @@ service cloud.firestore {
       }
 
       function isValidJourney(data) {
-        return data.keys().hasOnly(['logs', 'unit', 'deletedLogIds'])
+        return data.keys().hasOnly(['logs', 'unit', 'deletedLogIds', 'pace'])
           && data.keys().hasAll(['logs', 'unit', 'deletedLogIds'])
           && data.logs is list
           && data.logs.size() <= 20000
           && data.deletedLogIds is list
           && data.deletedLogIds.size() <= 50000
-          && data.unit in ['km', 'miles'];
+          && data.unit in ['km', 'miles']
+          && (!('pace' in data) || (data.pace is map
+            && data.pace.keys().hasOnly(['compare', 'restart', 'updatedAt'])
+            && data.pace.compare is bool));
       }
 
       allow get, delete: if isOwner();

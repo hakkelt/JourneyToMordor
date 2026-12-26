@@ -9,6 +9,8 @@ export interface LocalStorageSchema {
 	logs: LogEntry[];
 	unit: 'km' | 'miles';
 	deletedLogIds: number[];
+	/** Absent until the user changes how they are compared with Frodo. */
+	pace?: PaceSettings;
 }
 
 export type StorageMode = 'local' | 'cloud';
@@ -17,6 +19,7 @@ import { get, writable } from 'svelte/store';
 import { auth, db } from './firebase';
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { type User, deleteUser } from 'firebase/auth';
+import { newerPace, normalizePace, type PaceSettings } from './pace';
 import { isOnline, hasPendingSync } from './stores/network';
 import { CLOUD_PENDING_USER_KEY, STORAGE_KEY, STORAGE_MODE_KEY } from './storage.keys';
 
@@ -107,6 +110,7 @@ function normalizeLog(input: unknown): LogEntry | null {
 function normalizeData(input: unknown): LocalStorageSchema {
 	const parsed =
 		typeof input === 'object' && input !== null ? (input as Partial<LocalStorageSchema>) : {};
+	const pace = normalizePace(parsed.pace);
 	return {
 		logs: Array.isArray(parsed.logs)
 			? parsed.logs.map(normalizeLog).filter((log) => log !== null)
@@ -114,7 +118,8 @@ function normalizeData(input: unknown): LocalStorageSchema {
 		unit: parsed.unit === 'miles' ? 'miles' : 'km',
 		deletedLogIds: Array.isArray(parsed.deletedLogIds)
 			? parsed.deletedLogIds.filter((id) => Number.isFinite(id))
-			: []
+			: [],
+		...(pace && { pace })
 	};
 }
 
@@ -281,10 +286,12 @@ function mergeData(local: LocalStorageSchema, remote: LocalStorageSchema): Local
 		(a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.id - a.id
 	);
 
+	const pace = newerPace(local.pace, remote.pace);
 	const mergedData: LocalStorageSchema = {
 		logs: unifiedLogs,
 		unit: local.unit,
-		deletedLogIds: Array.from(deletedSet).sort((a, b) => b - a)
+		deletedLogIds: Array.from(deletedSet).sort((a, b) => b - a),
+		...(pace && { pace })
 	};
 
 	return mergedData;
@@ -371,7 +378,9 @@ export function deleteAllLogs(currentUser?: User | null): LocalStorageSchema {
 		logs: [],
 		deletedLogIds: Array.from(
 			new Set([...current.deletedLogIds, ...current.logs.map((log) => log.id)])
-		)
+		),
+		// A new journey starts at Bag End, so Frodo does too.
+		...(current.pace && { pace: { compare: current.pace.compare, updatedAt: Date.now() } })
 	};
 	saveData(updated, currentUser);
 	journeyStore.set(updated);
@@ -401,6 +410,21 @@ export function setUnit(unit: 'km' | 'miles', currentUser?: User | null): LocalS
 	const updated: LocalStorageSchema = {
 		...current,
 		unit
+	};
+	saveData(updated, currentUser);
+	journeyStore.set(updated);
+
+	syncOrQueue(currentUser, updated);
+	return updated;
+}
+
+export function setPace(
+	pace: Omit<PaceSettings, 'updatedAt'>,
+	currentUser?: User | null
+): LocalStorageSchema {
+	const updated: LocalStorageSchema = {
+		...get(journeyStore),
+		pace: { ...pace, updatedAt: Date.now() }
 	};
 	saveData(updated, currentUser);
 	journeyStore.set(updated);

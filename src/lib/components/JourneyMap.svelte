@@ -3,6 +3,7 @@
 	import { getStartDate } from '#lib/storage.ts';
 	import { FRODO_JOURNEY, LOCATIONS } from '#lib/data.ts';
 	import { formatDistance, type DistanceUnit } from '#lib/units.ts';
+	import { frodoDayOn, type PaceSettings } from '#lib/pace.ts';
 	import mapImage from '#lib/assets/middle-earth.svg';
 	import {
 		MAP_SIZE,
@@ -21,8 +22,10 @@
 	interface Props {
 		logs: LogEntry[];
 		unit?: DistanceUnit;
+		pace?: PaceSettings;
+		onPaceChange: (pace: Omit<PaceSettings, 'updatedAt'>) => void;
 	}
-	let { logs, unit = 'km' }: Props = $props();
+	let { logs, unit = 'km', pace, onPaceChange }: Props = $props();
 
 	const route = buildRoute(LOCATIONS);
 	const journeyEnd = LOCATIONS[LOCATIONS.length - 1];
@@ -39,10 +42,12 @@
 
 	// Where you both are
 	let totalKm = $derived(logs.reduce((sum, log) => sum + log.distance, 0));
-	let day = $derived(
-		Math.max(0, daysBetween(getStartDate(logs), new Date().toISOString().split('T')[0]))
-	);
-	let frodoKm = $derived(frodoDistanceOn(day, FRODO_JOURNEY));
+	const today = (): string => new Date().toISOString().split('T')[0];
+	let day = $derived(Math.max(0, daysBetween(getStartDate(logs), today())));
+	let comparing = $derived(pace?.compare ?? true);
+	let frodoDay = $derived(frodoDayOn(today(), getStartDate(logs), pace?.restart));
+	let frodoKm = $derived(frodoDistanceOn(frodoDay, FRODO_JOURNEY));
+	let sideBySide = $derived(Math.abs(totalKm - frodoKm) < 0.05);
 	let you = $derived(positionAt(route, totalKm));
 	let frodo = $derived(positionAt(route, frodoKm));
 	let walked = $derived(toPolyline(walkedPoints(route, totalKm)));
@@ -55,7 +60,8 @@
 		const frodoPlace = lastReached(frodoKm).name;
 		if (totalKm >= journeyEnd.distance)
 			return 'You have reached Mount Doom. The Ring is destroyed!';
-		if (Math.abs(gap) < 0.05) return `Day ${day}: you and Frodo are side by side at ${frodoPlace}.`;
+		if (!comparing) return `Day ${day}: you last passed ${lastReached(totalKm).name}.`;
+		if (sideBySide) return `Day ${day}: you and Frodo are side by side at ${frodoPlace}.`;
 		const distance = `${formatDistance(Math.abs(gap), unit)} ${unit}`;
 		return `Day ${day}: you are ${distance} ${gap > 0 ? 'ahead of' : 'behind'} Frodo, who last passed ${frodoPlace}.`;
 	});
@@ -72,6 +78,7 @@
 
 	// When the two of you are close together, move the markers apart so both stay visible.
 	let markers = $derived.by(() => {
+		if (!comparing) return { you, frodo: null };
 		const distance = Math.hypot(you[0] - frodo[0], you[1] - frodo[1]);
 		const shift = Math.max(0, 22 * px - distance) / 2;
 		return {
@@ -106,7 +113,7 @@
 			requests,
 			view,
 			px,
-			[around(markers.you, 10), around(markers.frodo, 10)],
+			[markers.you, markers.frodo].filter((at) => at !== null).map((at) => around(at, 10)),
 			LOCATIONS.map((m) => around(MILESTONE_POSITIONS[m.id].at, 3))
 		);
 	});
@@ -140,7 +147,7 @@
 >
 	<div class="mb-3 flex flex-wrap items-center justify-between gap-3">
 		<h3 id="journey-map-title" class="font-serif text-3xl text-slate-800 dark:text-slate-100">
-			You and Frodo
+			{comparing ? 'You and Frodo' : 'Your Journey'}
 		</h3>
 		<button type="button" class={buttonClass} onclick={() => (zoomed = !zoomed)}>
 			{zoomed ? 'Show whole journey' : 'Zoom to me'}
@@ -195,9 +202,11 @@
 				>
 			{/each}
 
-			<g data-testid="map-frodo" transform="translate({markers.frodo.join(' ')}) scale({px})">
-				<path class="marker frodo" d="M0 -9.5 L9.5 0 L0 9.5 L-9.5 0Z" />
-			</g>
+			{#if markers.frodo}
+				<g data-testid="map-frodo" transform="translate({markers.frodo.join(' ')}) scale({px})">
+					<path class="marker frodo" d="M0 -9.5 L9.5 0 L0 9.5 L-9.5 0Z" />
+				</g>
+			{/if}
 			<g data-testid="map-you" transform="translate({markers.you.join(' ')}) scale({px})">
 				<circle class="marker you" r="8.5" />
 			</g>
@@ -228,13 +237,15 @@
 			You, {formatDistance(totalKm, unit)}
 			{unit}
 		</li>
-		<li class="flex items-center gap-2">
-			<svg class="h-4 w-4" viewBox="-11 -11 22 22" aria-hidden="true">
-				<path class="marker frodo" d="M0 -9.5 L9.5 0 L0 9.5 L-9.5 0Z" />
-			</svg>
-			Frodo on day {day}, {formatDistance(frodoKm, unit)}
-			{unit}
-		</li>
+		{#if comparing}
+			<li class="flex items-center gap-2">
+				<svg class="h-4 w-4" viewBox="-11 -11 22 22" aria-hidden="true">
+					<path class="marker frodo" d="M0 -9.5 L9.5 0 L0 9.5 L-9.5 0Z" />
+				</svg>
+				Frodo on day {Math.floor(frodoDay)}, {formatDistance(frodoKm, unit)}
+				{unit}
+			</li>
+		{/if}
 	</ul>
 
 	<div
@@ -255,7 +266,7 @@
 				{selected.distance <= totalKm
 					? 'reached'
 					: `${formatDistance(selected.distance - totalKm, unit)} ${unit} to go`}
-				· Frodo: day {frodoArrivalDay(selected.distance, FRODO_JOURNEY)}
+				{#if comparing}· Frodo: day {frodoArrivalDay(selected.distance, FRODO_JOURNEY)}{/if}
 			</p>
 		</div>
 		<button
@@ -265,6 +276,45 @@
 			disabled={selectedIndex === LOCATIONS.length - 1}
 			onclick={() => (selectedByUser = selectedIndex + 1)}>→</button
 		>
+	</div>
+
+	<div
+		class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm text-slate-700 dark:border-slate-600 dark:text-slate-200"
+	>
+		<label class="flex cursor-pointer items-center gap-2">
+			<input
+				type="checkbox"
+				class="h-4 w-4 accent-ring-600"
+				checked={comparing}
+				onchange={(event) =>
+					onPaceChange({ compare: event.currentTarget.checked, restart: pace?.restart })}
+			/>
+			Compare my pace with Frodo's
+		</label>
+		{#if comparing}
+			<div class="flex flex-wrap items-center gap-3">
+				{#if pace?.restart}
+					<span>
+						Frodo was moved to {formatDistance(pace.restart.distance, unit)}
+						{unit} on {pace.restart.date}.
+					</span>
+					<button type="button" class={buttonClass} onclick={() => onPaceChange({ compare: true })}>
+						Undo
+					</button>
+				{/if}
+				{#if !sideBySide && totalKm < journeyEnd.distance}
+					<button
+						type="button"
+						class={buttonClass}
+						title="Frodo moves to where you are and walks on from there at his own pace"
+						onclick={() =>
+							onPaceChange({ compare: true, restart: { date: today(), distance: totalKm } })}
+					>
+						Move Frodo to me
+					</button>
+				{/if}
+			</div>
+		{/if}
 	</div>
 </section>
 

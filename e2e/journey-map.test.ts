@@ -38,6 +38,43 @@ test.describe('Journey map', () => {
 		await expect(page.getByTestId('map-comparison')).toContainText('The Ring is destroyed!');
 	});
 
+	test('moves Frodo to you, remembers it, and can undo it', async ({ page }) => {
+		await openDashboard(page, 100, 60);
+		const comparison = page.getByTestId('map-comparison');
+		await expect(comparison).toContainText('behind Frodo');
+
+		await page.getByRole('button', { name: 'Move Frodo to me' }).click();
+		await expect(comparison).toContainText('Day 60: you and Frodo are side by side');
+		await expect(page.getByRole('button', { name: 'Move Frodo to me' })).toBeHidden();
+		const stored = await page.evaluate(() => localStorage.getItem('mordor_tracker_v1'));
+		expect(JSON.parse(stored ?? '').pace.restart).toEqual({ date: isoDaysAgo(0), distance: 100 });
+
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await expect(comparison).toContainText('behind Frodo');
+	});
+
+	test('hides everything about Frodo when the comparison is off', async ({ page }) => {
+		await openDashboard(page, 100, 60);
+		const map = page.getByRole('region', { name: 'You and Frodo' });
+		await map.getByRole('checkbox', { name: "Compare my pace with Frodo's" }).uncheck();
+
+		await expect(page.getByTestId('map-frodo')).toBeHidden();
+		await expect(page.getByTestId('map-you')).toBeVisible();
+		await expect(page.getByTestId('map-comparison')).toHaveText(
+			'Day 60: you last passed Bucklebury Ferry.'
+		);
+		await expect(page.getByTestId('map-place')).not.toContainText('Frodo');
+		await expect(page.getByRole('button', { name: 'Move Frodo to me' })).toBeHidden();
+
+		// The choice survives leaving the page.
+		await page.getByRole('link', { name: 'My Data' }).first().click();
+		await page.getByRole('link', { name: 'Dashboard' }).first().click();
+		await expect(page.getByRole('heading', { name: 'Your Journey' })).toBeVisible();
+
+		await page.getByRole('checkbox', { name: "Compare my pace with Frodo's" }).check();
+		await expect(page.getByTestId('map-frodo')).toBeVisible();
+	});
+
 	test('steps through places and zooms', async ({ page }) => {
 		await openDashboard(page, 100, 6);
 		const place = page.getByTestId('map-place');

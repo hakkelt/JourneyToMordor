@@ -10,6 +10,7 @@
 	} from '#lib/storage.ts';
 	import { LOCATIONS } from '#lib/data.ts';
 	import JourneyMap from './JourneyMap.svelte';
+	import type { PaceSettings } from '#lib/pace.ts';
 	import { formatDistance } from '#lib/units.ts';
 	import InstallPrompt from './InstallPrompt.svelte';
 	import whereAreWeGoing from '#lib/assets/where-are-we-going.jpg?enhanced';
@@ -20,10 +21,12 @@
 	interface Props {
 		logs: LogEntry[];
 		unit?: 'km' | 'miles';
+		pace?: PaceSettings;
+		onPaceChange: (pace: Omit<PaceSettings, 'updatedAt'>) => void;
 		storageMode: StorageMode | null;
 		onSelectStorageMode: (mode: StorageMode) => void;
 	}
-	let { logs, unit = 'km', storageMode, onSelectStorageMode }: Props = $props();
+	let { logs, unit = 'km', pace, onPaceChange, storageMode, onSelectStorageMode }: Props = $props();
 
 	// Derived state
 	let totalDistance = $derived(logs.reduce((sum, log) => sum + log.distance, 0));
@@ -320,7 +323,7 @@
 			</div>
 		</div>
 
-		<JourneyMap {logs} {unit} />
+		<JourneyMap {logs} {unit} {pace} {onPaceChange} />
 
 		<!-- Challenge Info -->
 		<div class="mt-12 border-t border-slate-200 pt-6 dark:border-slate-600">

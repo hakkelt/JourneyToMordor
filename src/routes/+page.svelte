@@ -2,6 +2,7 @@
 	import {
 		discardPendingCloudChangesAndResetMode,
 		journeyStore,
+		setPace,
 		setStorageMode,
 		storageMode,
 		type StorageMode
@@ -24,6 +25,8 @@
 <Dashboard
 	logs={$journeyStore.logs}
 	unit={$journeyStore.unit}
+	pace={$journeyStore.pace}
+	onPaceChange={(pace) => setPace(pace, $user)}
 	storageMode={$storageMode}
 	onSelectStorageMode={handleSelectMode}
 />

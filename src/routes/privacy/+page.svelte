@@ -98,8 +98,8 @@
 					<li>You can access your progress from any device by logging in</li>
 					<li>Your data automatically syncs between devices</li>
 					<li>
-						We store: your journey logs (date, distance, optional notes), and your unit preference
-						(km/miles)
+						We store: your journey logs (date, distance, optional notes), your unit preference
+						(km/miles), and your settings for the comparison with Frodo
 					</li>
 					<li>
 						Authentication is handled by Firebase Authentication using your chosen provider (Google
@@ -163,6 +163,7 @@
 				<ul class="list-disc pl-5">
 					<li>Activity log entries (date, distance, optional notes)</li>
 					<li>Unit preference (kilometers or miles)</li>
+					<li>Settings for the comparison with Frodo, if you change them</li>
 				</ul>
 			</div>
 			<p class="text-sm italic">

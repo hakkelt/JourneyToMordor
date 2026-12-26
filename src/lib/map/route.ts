@@ -158,14 +158,19 @@ export function frodoDistanceOn(day: number, pace: FrodoPace[]): number {
 	return from.totalDistance + (to.totalDistance - from.totalDistance) * fraction;
 }
 
-/** The day Frodo first reached `km`. */
-export function frodoArrivalDay(km: number, pace: FrodoPace[]): number {
+/** The moment Frodo first reached `km`, in days (with a fraction) after leaving Bag End. */
+export function frodoDayAt(km: number, pace: FrodoPace[]): number {
 	const next = pace.findIndex((p) => p.totalDistance >= km);
 	if (next === -1) return pace[pace.length - 1].day;
 	if (next === 0) return pace[0].day;
 	const [from, to] = [pace[next - 1], pace[next]];
 	const fraction = (km - from.totalDistance) / (to.totalDistance - from.totalDistance);
-	return Math.round(from.day + (to.day - from.day) * fraction);
+	return from.day + (to.day - from.day) * fraction;
+}
+
+/** The day Frodo first reached `km`. */
+export function frodoArrivalDay(km: number, pace: FrodoPace[]): number {
+	return Math.round(frodoDayAt(km, pace));
 }
 
 export interface Box {

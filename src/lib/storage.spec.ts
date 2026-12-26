@@ -8,6 +8,7 @@ import {
 	deleteLog,
 	deleteAllLogs,
 	importLogs,
+	setPace,
 	setUnit,
 	getStartDate,
 	resetData,
@@ -269,6 +270,26 @@ describe('Storage', () => {
 		expect(localStorageMock.getItem(STORAGE_MODE_KEY)).toBeNull();
 	});
 
+	describe('pace settings', () => {
+		const restart = { date: '2026-06-01', distance: 100 };
+
+		it('are left out until changed, then saved and loaded', () => {
+			setStorageMode('local');
+			setUnit('km');
+			expect(loadData()).not.toHaveProperty('pace');
+
+			setPace({ compare: false, restart });
+			expect(loadData().pace).toMatchObject({ compare: false, restart });
+		});
+
+		it('send Frodo back to the start when all logs are deleted', () => {
+			setPace({ compare: false, restart });
+			const { pace } = deleteAllLogs();
+			expect(pace?.compare).toBe(false);
+			expect(pace).not.toHaveProperty('restart');
+		});
+	});
+
 	describe('Firestore sync', () => {
 		beforeEach(() => {
 			setStorageMode('cloud');
@@ -304,6 +325,29 @@ describe('Storage', () => {
 			(getDoc as any).mockResolvedValueOnce({ exists: () => false, data: () => undefined } as any);
 			await syncWithFirestore(mockUser);
 			expect(setDoc).toHaveBeenCalled();
+		});
+
+		it.each([
+			['remote', 1, 2],
+			['local', 2, 1]
+		])('keeps the newest pace settings when they are %s', async (_, localTime, remoteTime) => {
+			const { getDoc, setDoc } = await import('firebase/firestore');
+			const local = { compare: localTime > remoteTime, updatedAt: localTime };
+			const remote = { compare: remoteTime > localTime, updatedAt: remoteTime };
+			const base = { logs: [], unit: 'km' as const, deletedLogIds: [] };
+			storageMode.set('cloud');
+			isOnline.set(true);
+			journeyStore.set({ ...base, pace: local });
+			vi.mocked(getDoc).mockResolvedValueOnce({
+				exists: () => true,
+				data: () => ({ ...base, pace: remote })
+			} as any);
+			vi.mocked(setDoc).mockClear();
+
+			await syncWithFirestore({ uid: 'pace-user' } as User);
+
+			expect(get(journeyStore).pace).toEqual({ compare: true, updatedAt: 2 });
+			expect(setDoc).toHaveBeenCalledTimes(localTime > remoteTime ? 1 : 0);
 		});
 
 		it('should merge remote deletions into local state', async () => {
