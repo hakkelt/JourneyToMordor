@@ -158,8 +158,23 @@
 					Journey Map & Fonts
 				</h3>
 				<p class="mt-2 text-slate-600 dark:text-slate-300">
-					The journey map was drawn for this app. Place positions are approximate. The fonts Bilbo
-					Swash Caps, Cinzel and Lato are used under the SIL Open Font License 1.1.
+					The journey map is based on
+					<a
+						href="https://github.com/k1tesurfen/mapome"
+						target="_blank"
+						rel="noopener noreferrer"
+						class="font-medium text-ring-600 hover:underline dark:text-ring-400 dark:hover:text-ring-300"
+						>mapome by k1tesurfen</a
+					>, licensed under
+					<a
+						href="https://creativecommons.org/licenses/by-sa/4.0/"
+						target="_blank"
+						rel="noopener noreferrer"
+						class="font-medium text-ring-600 hover:underline dark:text-ring-400 dark:hover:text-ring-300"
+						>CC BY-SA 4.0</a
+					>. It was cropped and recoloured, and Frodo's route was added; the adapted map is
+					available under the same license. Some places on the route are approximate. The fonts
+					Bilbo Swash Caps, Cinzel and Lato are used under the SIL Open Font License 1.1.
 				</p>
 			</div>
 
@@ -192,9 +207,8 @@
 			</h2>
 		</div>
 		<p class="text-slate-600 dark:text-slate-300">
-			All images used in this challenge are property of their respective creators and are not
-			covered by this project's MIT license. Listing a source here does not mean its owner has
-			approved the use.
+			The images below are property of their respective creators and are not covered by this
+			project's MIT license. Listing a source here does not mean its owner has approved the use.
 		</p>
 		<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
 			<div

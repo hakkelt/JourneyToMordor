@@ -27,6 +27,10 @@ test.describe('Journey map', () => {
 		);
 		await expect(page.getByTestId('map-you')).toBeVisible();
 		await expect(page.getByTestId('map-frodo')).toBeVisible();
+
+		const drawing = await page.locator('.journey-map image').getAttribute('href');
+		const response = await page.request.get(new URL(drawing ?? '', page.url()).href);
+		expect(response.headers()['content-type']).toContain('image/svg+xml');
 	});
 
 	test('celebrates reaching Mount Doom', async ({ page }) => {

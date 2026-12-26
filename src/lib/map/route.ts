@@ -7,52 +7,47 @@ export const MAP_SIZE = 900;
 
 /**
  * Where each milestone (by id) sits on the map. `via` lists bends in the road on the way there
- * from the previous milestone. Positions are approximate and were placed by hand for this app.
+ * from the previous milestone. Positions were placed by hand on `assets/middle-earth.svg`, so they
+ * belong to that drawing. Places it does not show are approximate.
  */
+// prettier-ignore
 export const MILESTONE_POSITIONS: Record<number, { at: Point; via?: Point[] }> = {
-	1: { at: [70, 92] }, // Bag End
-	2: { at: [73, 94] }, // The Green Dragon
-	3: { at: [75, 97] }, // Edge of Farmer Maggot's Field
-	4: { at: [78, 99] }, // Three-Farthing Stone
-	5: { at: [90, 106] }, // Woody End
-	6: { at: [104, 104] }, // Bucklebury Ferry
-	7: { at: [120, 113], via: [[113, 104]] }, // Tom Bombadil's House
-	8: { at: [133, 112] }, // Barrow-downs
-	9: { at: [160, 98], via: [[146, 102]] }, // Bree
-	10: { at: [188, 90] }, // Midgewater Marshes
-	11: { at: [236, 96], via: [[212, 86]] }, // Weathertop
-	// prettier-ignore
-	12: { at: [312, 100], via: [[260, 118], [288, 112]] }, // The Last Bridge
-	13: { at: [352, 84], via: [[335, 88]] }, // The Stone Trolls
-	// prettier-ignore
-	14: { at: [402, 94], via: [[380, 82]] }, // Ford of Bruinen
-	15: { at: [424, 78] }, // Rivendell
-	// prettier-ignore
-	16: { at: [402, 212], via: [[424, 120], [408, 165]] }, // Hollin Ridge
-	17: { at: [432, 246] }, // Redhorn Pass
-	18: { at: [412, 274] }, // Moria (West Gate)
-	19: { at: [446, 279] }, // Moria (Durin's Bridge)
-	20: { at: [462, 274] }, // Dimrill Dale
-	21: { at: [530, 318], via: [[490, 294]] }, // Lothlórien
-	22: { at: [558, 352] }, // The Great River
-	// prettier-ignore
-	23: { at: [604, 462], via: [[570, 390], [596, 422]] }, // The Brown Lands
-	// prettier-ignore
-	24: { at: [632, 560], via: [[594, 500], [616, 534]] }, // The Argonath
-	25: { at: [640, 606] }, // Falls of Rauros
-	26: { at: [676, 600] }, // Emyn Muil
-	27: { at: [712, 640], via: [[696, 614]] }, // The Dead Marshes
-	28: { at: [762, 666] }, // The Black Gate
-	// prettier-ignore
-	29: { at: [736, 752], via: [[746, 692], [738, 722]] }, // Henneth Annûn
-	30: { at: [742, 826] }, // The Cross-roads
-	31: { at: [762, 828] }, // Minas Morgul
-	32: { at: [771, 822] }, // Cirith Ungol Stairs
-	33: { at: [778, 816] }, // Shelob's Lair
-	34: { at: [787, 811] }, // Tower of Cirith Ungol
-	35: { at: [800, 706], via: [[794, 760]] }, // The Isenmouthe
-	// prettier-ignore
-	36: { at: [838, 766], via: [[824, 720], [834, 744]] } // Mount Doom
+	1: { at: [33, 181] }, // Bag End
+	2: { at: [39, 180] }, // The Green Dragon
+	3: { at: [45, 181] }, // Edge of Farmer Maggot's Field
+	4: { at: [51, 184] }, // Three-Farthing Stone
+	5: { at: [64, 191] }, // Woody End
+	6: { at: [79, 190] }, // Bucklebury Ferry
+	7: { at: [119, 207], via: [[97, 192]] }, // Tom Bombadil's House
+	8: { at: [137, 204] }, // Barrow-downs
+	9: { at: [154, 189] }, // Bree
+	10: { at: [188, 171] }, // Midgewater Marshes
+	11: { at: [230, 176], via: [[208, 168]] }, // Weathertop
+	12: { at: [338, 165], via: [[262, 184], [300, 170]] }, // The Last Bridge
+	13: { at: [380, 164] }, // The Stone Trolls
+	14: { at: [418, 177], via: [[400, 174]] }, // Ford of Bruinen
+	15: { at: [432, 167] }, // Rivendell
+	16: { at: [394, 288], via: [[424, 196], [408, 240]] }, // Hollin Ridge
+	17: { at: [428, 306] }, // Redhorn Pass
+	18: { at: [408, 328] }, // Moria (West Gate)
+	19: { at: [426, 331] }, // Moria (Durin's Bridge)
+	20: { at: [441, 328] }, // Dimrill Dale
+	21: { at: [505, 374], via: [[457, 350], [472, 368]] }, // Lothlórien
+	22: { at: [522, 381] }, // The Great River
+	23: { at: [617, 483], via: [[527, 402], [565, 429], [589, 440], [580, 465], [592, 477], [611, 471]] }, // The Brown Lands
+	24: { at: [617, 592], via: [[601, 500], [617, 520], [619, 540], [611, 570]] }, // The Argonath
+	25: { at: [631, 625], via: [[622, 608]] }, // Falls of Rauros
+	26: { at: [656, 592] }, // Emyn Muil
+	27: { at: [712, 612], via: [[686, 598]] }, // The Dead Marshes
+	28: { at: [757, 622], via: [[738, 612]] }, // The Black Gate
+	29: { at: [727, 714], via: [[738, 632], [736, 680]] }, // Henneth Annûn
+	30: { at: [737, 740] }, // The Cross-roads
+	31: { at: [749, 738] }, // Minas Morgul
+	32: { at: [757, 736] }, // Cirith Ungol Stairs
+	33: { at: [764, 733] }, // Shelob's Lair
+	34: { at: [771, 729] }, // Tower of Cirith Ungol
+	35: { at: [787, 664], via: [[784, 700]] }, // The Isenmouthe
+	36: { at: [827, 697], via: [[808, 666], [824, 676]] } // Mount Doom
 };
 
 interface Leg {

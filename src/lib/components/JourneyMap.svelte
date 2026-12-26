@@ -3,8 +3,7 @@
 	import { getStartDate } from '#lib/storage.ts';
 	import { FRODO_JOURNEY, LOCATIONS } from '#lib/data.ts';
 	import { formatDistance, type DistanceUnit } from '#lib/units.ts';
-	import { placeRegions } from '#lib/map/regions.ts';
-	import MapTerrain from '#lib/map/MapTerrain.svelte';
+	import mapImage from '#lib/assets/middle-earth.svg';
 	import {
 		MAP_SIZE,
 		MILESTONE_POSITIONS,
@@ -30,8 +29,6 @@
 	const toPolyline = (points: Point[]): string => points.map((p) => p.join(',')).join(' ');
 	const fullRoute = toPolyline(walkedPoints(route, journeyEnd.distance));
 
-	// Labelled first when there is no room for every name.
-	const LANDMARKS = [36, 1, 15, 25, 9, 21, 28, 11, 18, 31];
 	const NEARBY_SIZE = 320;
 	const HIT_RADIUS_PX = 22;
 
@@ -91,18 +88,13 @@
 	let selectedIndex = $derived(selectedByUser ?? nextIndex);
 	let selected = $derived(LOCATIONS[selectedIndex]);
 
+	// The drawing already names the main places, so label only the ones being looked at.
 	let labels = $derived.by(() => {
-		const firstIds = [hovered, selectedIndex]
-			.filter((index) => index !== null)
-			.map((index) => LOCATIONS[index].id);
-		const ids = [...new Set([...firstIds, ...LANDMARKS, ...LOCATIONS.map((m) => m.id)])];
-		const requests = ids
-			.filter((id) => zoomed || firstIds.includes(id) || LANDMARKS.includes(id))
-			.map((id) => ({
-				id,
-				text: LOCATIONS.find((m) => m.id === id)?.name ?? '',
-				at: MILESTONE_POSITIONS[id].at
-			}));
+		const indexes = [...new Set([hovered, selectedIndex])].filter((index) => index !== null);
+		const requests = indexes.map((index) => {
+			const { id, name } = LOCATIONS[index];
+			return { id, text: name, at: MILESTONE_POSITIONS[id].at };
+		});
 
 		const around = ([x, y]: Point, radius: number): Box => ({
 			x: x - radius * px,
@@ -118,13 +110,6 @@
 			LOCATIONS.map((m) => around(MILESTONE_POSITIONS[m.id].at, 3))
 		);
 	});
-	let regions = $derived(
-		placeRegions(
-			view,
-			px,
-			labels.map((label) => label.box)
-		)
-	);
 
 	function milestoneNear(event: MouseEvent): number | null {
 		const svg = event.currentTarget as SVGSVGElement;
@@ -171,14 +156,15 @@
 			viewBox="{view.x} {view.y} {view.width} {view.height}"
 			role="img"
 			aria-label="Map of the road from Bag End to Mount Doom. {comparison}"
-			class={['block aspect-square w-full', hovered !== null && 'cursor-pointer']}
+			class={['isolate block aspect-square w-full', hovered !== null && 'cursor-pointer']}
 			onclick={(event) => (selectedByUser = milestoneNear(event) ?? selectedByUser)}
 			onpointermove={(event) => (hovered = milestoneNear(event))}
 			onpointerleave={() => (hovered = null)}
 		>
 			<rect class="land" width={MAP_SIZE} height={MAP_SIZE} />
-			<MapTerrain unit={px} {regions} />
+			<image class="drawing" href={mapImage} width={MAP_SIZE} height={MAP_SIZE} />
 
+			<polyline class="halo" points={fullRoute} stroke-width={6 * px} />
 			<polyline
 				class="road"
 				points={fullRoute}
@@ -203,9 +189,9 @@
 					x={label.x}
 					y={label.y}
 					text-anchor={label.anchor}
-					font-size={12 * px}
-					font-weight={label.id === selected.id ? 700 : 400}
-					stroke-width={3 * px}>{label.text}</text
+					font-size={14 * px}
+					font-weight="700"
+					stroke-width={5 * px}>{label.text}</text
 				>
 			{/each}
 
@@ -217,6 +203,22 @@
 			</g>
 		</svg>
 	</div>
+
+	<p class="mt-1 text-right text-xs text-slate-500 dark:text-slate-300">
+		Map:
+		<a
+			class="underline"
+			href="https://github.com/k1tesurfen/mapome"
+			target="_blank"
+			rel="noopener noreferrer">mapome by k1tesurfen</a
+		>,
+		<a
+			class="underline"
+			href="https://creativecommons.org/licenses/by-sa/4.0/"
+			target="_blank"
+			rel="noopener noreferrer">CC BY-SA 4.0</a
+		>, cropped and recoloured
+	</p>
 
 	<ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
 		<li class="flex items-center gap-2">
@@ -269,37 +271,41 @@
 <style>
 	.journey-map {
 		--map-land: #f3e8cf;
-		--map-ink: #7d5e3f;
-		--map-region: #6b4f35;
 		--map-label: #2a1f16;
-		--map-water: #9dbcc4;
-		--map-tree: #a9b77f;
-		--map-mordor: #dccab0;
 		--map-you: #b45309;
 		--map-frodo: #1f62a8;
 	}
 	:global(.dark) .journey-map {
 		--map-land: #2a241c;
-		--map-ink: #8f7a5e;
-		--map-region: #c2ab88;
 		--map-label: #f5f1ea;
-		--map-water: #3d5a66;
-		--map-tree: #4d5a38;
-		--map-mordor: #1c1712;
 		--map-you: #d97706;
 		--map-frodo: #3987c5;
 	}
 	.land {
 		fill: var(--map-land);
 	}
+	/* Tints the black and white drawing: only its ink shows on the land colour. */
+	.drawing {
+		mix-blend-mode: multiply;
+		opacity: 0.45;
+	}
+	:global(.dark) .drawing {
+		filter: invert(1);
+		mix-blend-mode: screen;
+		opacity: 0.38;
+	}
+	.halo,
 	.road,
 	.walked {
 		fill: none;
 		stroke-linejoin: round;
 	}
+	.halo {
+		stroke: var(--map-land);
+		opacity: 0.85;
+	}
 	.road {
 		stroke: var(--map-label);
-		opacity: 0.6;
 	}
 	.walked {
 		stroke: var(--map-you);

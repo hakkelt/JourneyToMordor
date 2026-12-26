@@ -10,3 +10,6 @@ bun.lockb
 
 # Data files (skip formatting for large data files)
 src/lib/image-credits.ts
+
+# Generated artwork
+src/lib/assets/middle-earth.svg

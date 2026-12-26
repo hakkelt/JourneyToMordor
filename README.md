@@ -39,7 +39,7 @@ _This is an unofficial, non-commercial fan project for personal fitness tracking
 
 ### ⚖️ License
 
-The source code is available under the [MIT License](LICENSE). The images in `src/lib/assets` are **not** covered by it: they belong to their respective creators, listed on the app's Credits page.
+The source code is available under the [MIT License](LICENSE). The map `src/lib/assets/middle-earth.svg` is adapted from [mapome](https://github.com/k1tesurfen/mapome) by k1tesurfen and is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The other images in `src/lib/assets` are **not** covered by either license: they belong to their respective creators, listed on the app's Credits page.
 
 ## 🤝 How to Help
 
