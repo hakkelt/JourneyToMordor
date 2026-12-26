@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { LOCATIONS } from '$lib/data';
-	import headerLogo from '$lib/assets/header.png?enhanced';
-	import whereAreWeGoing from '$lib/assets/where-are-we-going.jpg?enhanced';
+	import { LOCATIONS } from '#lib/data.ts';
+	import headerLogo from '#lib/assets/header.png?enhanced';
+	import whereAreWeGoing from '#lib/assets/where-are-we-going.jpg?enhanced';
 
 	function getDomain(url: string) {
 		try {

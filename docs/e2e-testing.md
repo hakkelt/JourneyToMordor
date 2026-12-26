@@ -14,7 +14,6 @@ We've implemented several optimizations:
 
 The `vite.config.ts` now includes:
 
-- **Rollup cache**: Caches build artifacts between builds
 - **Vite cache directory**: Stores processed dependencies and transformations in `node_modules/.vite`
 
 This means subsequent builds will be much faster as Vite reuses cached processed images and other assets.

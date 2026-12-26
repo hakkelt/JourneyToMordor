@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { user } from '$lib/stores/auth';
+	import { user } from '#lib/stores/auth.ts';
 	import {
 		journeyStore,
 		resetData,
@@ -15,12 +15,12 @@
 		LOCAL_MODE_DESC_LINE1,
 		LOCAL_MODE_DESC_LINE2,
 		type StorageMode
-	} from '$lib/storage';
+	} from '#lib/storage.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { auth } from '$lib/firebase';
+	import { auth } from '#lib/firebase.ts';
 	import { signOut } from 'firebase/auth';
-	import { notify } from '$lib/stores/notifications';
+	import { notify } from '#lib/stores/notifications.ts';
 
 	let showModeChangeConfirm = $state(false);
 	let pendingMode = $state<StorageMode | null>(null);

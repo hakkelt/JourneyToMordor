@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { user } from '$lib/stores/auth';
+	import { user } from '#lib/stores/auth.ts';
 	import {
 		journeyStore,
 		resetData,
@@ -8,12 +8,12 @@
 		deleteUserAccount,
 		setUnit,
 		storageMode
-	} from '$lib/storage';
+	} from '#lib/storage.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { formatDistance } from '$lib/units';
-	import StorageModeSection from '$lib/components/StorageModeSection.svelte';
-	import { notify } from '$lib/stores/notifications';
+	import { formatDistance } from '#lib/units.ts';
+	import StorageModeSection from '#lib/components/StorageModeSection.svelte';
+	import { notify } from '#lib/stores/notifications.ts';
 
 	let showDeleteConfirm = $state(false);
 	let showLocalDataConfirm = $state(false);
@@ -275,7 +275,7 @@
 					data between devices, we recommend using the <strong>CSV Export</strong> feature found on
 					the
 					<a
-						href={resolve('/logs')}
+						href={resolve('logs')}
 						class="font-semibold text-ring-600 hover:underline dark:text-ring-400 dark:hover:text-ring-300"
 						>Journey Logs</a
 					> page.
@@ -297,7 +297,7 @@
 		<!-- Privacy Policy Link -->
 		<section class="mb-8">
 			<a
-				href={resolve('/privacy')}
+				href={resolve('privacy')}
 				class="text-sm font-medium text-slate-500 hover:text-ring-600 hover:underline dark:text-ring-400 dark:hover:text-ring-300"
 			>
 				View Privacy Policy

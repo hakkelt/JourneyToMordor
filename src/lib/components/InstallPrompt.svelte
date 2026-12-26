@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { installPromptEvent } from '$lib/stores/installPrompt';
-	import { isInstalledPWA } from '$lib/storage';
+	import { installPromptEvent } from '#lib/stores/installPrompt.ts';
+	import { isInstalledPWA } from '#lib/storage.ts';
 
 	let isStandalone = $state(false);
 

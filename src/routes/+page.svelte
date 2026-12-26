@@ -5,10 +5,10 @@
 		setStorageMode,
 		storageMode,
 		type StorageMode
-	} from '$lib/storage';
-	import { authStateReady, user } from '$lib/stores/auth';
-	import Dashboard from '$lib/components/Dashboard.svelte';
-	import AuthModal from '$lib/components/AuthModal.svelte';
+	} from '#lib/storage.ts';
+	import { authStateReady, user } from '#lib/stores/auth.ts';
+	import Dashboard from '#lib/components/Dashboard.svelte';
+	import AuthModal from '#lib/components/AuthModal.svelte';
 
 	function handleSelectMode(mode: StorageMode) {
 		setStorageMode(mode);

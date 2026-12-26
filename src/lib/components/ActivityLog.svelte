@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { LogEntry } from '$lib/storage';
-	import { formatDistance, toKm } from '$lib/units';
-	import { convertToCSV, downloadCSV, parseCSV } from '$lib/csv';
-	import { user } from '$lib/stores/auth';
-	import { isOnline, hasPendingSync } from '$lib/stores/network';
-	import { notify } from '$lib/stores/notifications';
+	import type { LogEntry } from '#lib/storage.ts';
+	import { formatDistance, toKm } from '#lib/units.ts';
+	import { convertToCSV, downloadCSV, parseCSV } from '#lib/csv.ts';
+	import { user } from '#lib/stores/auth.ts';
+	import { isOnline, hasPendingSync } from '#lib/stores/network.ts';
+	import { notify } from '#lib/stores/notifications.ts';
 
 	interface Props {
 		logs: LogEntry[];

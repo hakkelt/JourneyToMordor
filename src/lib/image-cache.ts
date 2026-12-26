@@ -1,7 +1,7 @@
 import { LOCATIONS } from './data';
 import type { Picture } from 'vite-imagetools';
-import headerLogo from '$lib/assets/header.png?enhanced';
-import whereAreWeGoing from '$lib/assets/where-are-we-going.jpg?enhanced';
+import headerLogo from '#lib/assets/header.png?enhanced';
+import whereAreWeGoing from '#lib/assets/where-are-we-going.jpg?enhanced';
 
 const AVIF_TEST =
 	'data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAA' +
@@ -35,20 +35,23 @@ async function checkSupport(dataUri: string): Promise<boolean> {
 	});
 }
 
-function parseSrcset(srcset: string): { url: string; w: number }[] {
+interface Candidate {
+	url: string;
+	size: number;
+	/** `w` is a width in pixels, `x` a screen density. */
+	unit: 'w' | 'x';
+}
+
+function parseSrcset(srcset: string): Candidate[] {
 	return srcset
 		.split(',')
-		.map((part) => {
-			const trimmed = part.trim();
-			const match = trimmed.match(/^(.+?)(?:\s+(\d+)w)?$/);
-			if (match) {
-				const url = match[1];
-				const w = match[2] ? parseInt(match[2], 10) : Infinity;
-				return { url, w };
-			}
-			return null;
-		})
-		.filter((x): x is { url: string; w: number } => x !== null);
+		.map((part) => part.trim().match(/^(\S+)(?:\s+([\d.]+)([wx]))?$/))
+		.filter((match) => match !== null)
+		.map(([, url, size, unit]) => ({
+			url,
+			size: Number(size ?? 1),
+			unit: unit === 'w' ? 'w' : 'x'
+		}));
 }
 
 export async function warmImageCache() {
@@ -79,27 +82,16 @@ function chooseSourcesForBrowser(pic: Picture, avif: boolean, webp: boolean): Im
 	return [];
 }
 
-function selectMinimalSrcsetUrls(candidates: { url: string; w: number }[]): string[] {
+/** The few files from a srcset that this device is likely to need offline. */
+export function selectSrcsetUrls(srcset: string, pixelRatio: number): string[] {
+	const candidates = parseSrcset(srcset).sort((a, b) => a.size - b.size);
 	if (candidates.length === 0) return [];
 
-	const finiteCandidates = candidates.filter((candidate) => Number.isFinite(candidate.w));
-	if (finiteCandidates.length === 0) {
-		return [candidates[0].url];
-	}
-
-	const sorted = [...finiteCandidates].sort((a, b) => a.w - b.w);
-	const targetWidths = [480, 960, 1600];
-	const selected = new Set<string>();
-
-	for (const targetWidth of targetWidths) {
-		const best =
-			sorted.find((candidate) => candidate.w >= targetWidth) ?? sorted[sorted.length - 1];
-		if (best) {
-			selected.add(best.url);
-		}
-	}
-
-	return [...selected];
+	const targets = candidates[0].unit === 'w' ? [480, 960, 1600] : [pixelRatio];
+	const largest = candidates[candidates.length - 1];
+	return [
+		...new Set(targets.map((size) => (candidates.find((c) => c.size >= size) ?? largest).url))
+	];
 }
 
 function getUrlsToWarm(image: CacheImageInput, avif: boolean, webp: boolean): string[] {
@@ -115,12 +107,11 @@ function getUrlsToWarm(image: CacheImageInput, avif: boolean, webp: boolean): st
 		const rawSrc = typeof entry === 'string' ? entry : entry.src;
 		if (!rawSrc) continue;
 
-		if (rawSrc.includes(',')) {
-			for (const url of selectMinimalSrcsetUrls(parseSrcset(rawSrc))) {
-				urls.add(url);
-			}
-		} else {
-			urls.add(rawSrc);
+		// Small images are inlined and need no caching.
+		if (rawSrc.startsWith('data:')) continue;
+
+		for (const url of selectSrcsetUrls(rawSrc, window.devicePixelRatio)) {
+			urls.add(url);
 		}
 	}
 

@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { LogEntry } from '$lib/storage';
-	import { getStartDate } from '$lib/storage';
-	import { FRODO_JOURNEY, LOCATIONS } from '$lib/data';
-	import { formatDistance, type DistanceUnit } from '$lib/units';
-	import { placeRegions } from '$lib/map/regions';
-	import MapTerrain from '$lib/map/MapTerrain.svelte';
+	import type { LogEntry } from '#lib/storage.ts';
+	import { getStartDate } from '#lib/storage.ts';
+	import { FRODO_JOURNEY, LOCATIONS } from '#lib/data.ts';
+	import { formatDistance, type DistanceUnit } from '#lib/units.ts';
+	import { placeRegions } from '#lib/map/regions.ts';
+	import MapTerrain from '#lib/map/MapTerrain.svelte';
 	import {
 		MAP_SIZE,
 		MILESTONE_POSITIONS,
@@ -17,7 +17,7 @@
 		walkedPoints,
 		type Box,
 		type Point
-	} from '$lib/map/route';
+	} from '#lib/map/route.ts';
 
 	interface Props {
 		logs: LogEntry[];

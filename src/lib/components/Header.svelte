@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { storageMode } from '$lib/storage';
-	import { user } from '$lib/stores/auth';
-	import headerLogo from '$lib/assets/header-40.png?enhanced';
+	import { storageMode } from '#lib/storage.ts';
+	import { user } from '#lib/stores/auth.ts';
+	import headerLogo from '#lib/assets/header-40.png?enhanced';
 	import Auth from './Auth.svelte';
 	import DarkModeToggle from './DarkModeToggle.svelte';
 
@@ -24,10 +24,10 @@
 					class="h-10 w-10 drop-shadow-lg"
 					width="40"
 					height="40"
-				/>
-				<span class="font-display text-xl font-normal tracking-wide text-ring-400 md:text-4xl">
-					Journey to Mordor
-				</span>
+				></enhanced:img>
+				<span class="font-display text-xl font-normal tracking-wide text-ring-400 md:text-4xl"
+					>Journey to Mordor</span
+				>
 			</a>
 
 			<!-- Desktop Navigation -->
@@ -42,35 +42,32 @@
 					Dashboard
 				</a>
 				<a
-					href={resolve('/logs')}
+					href={resolve('logs')}
 					onclick={preventWhenModeMissing}
 					aria-disabled={!$storageMode || ($storageMode === 'cloud' && !$user)}
 					class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {page.url.pathname.startsWith(
-						resolve('/logs')
+						resolve('logs')
 					)
 						? 'bg-ring-600/20 text-ring-400'
 						: 'text-slate-400 hover:bg-earth-800 hover:text-slate-200'} {!$storageMode ||
 					($storageMode === 'cloud' && !$user)
 						? 'pointer-events-none opacity-50'
-						: ''}"
+						: ''}">Logs</a
 				>
-					Logs
-				</a>
+
 				<a
-					href={resolve('/my-data')}
+					href={resolve('my-data')}
 					onclick={preventWhenModeMissing}
 					aria-disabled={!$storageMode || ($storageMode === 'cloud' && !$user)}
 					class="rounded-full px-4 py-1.5 text-sm font-medium transition-all {page.url.pathname.startsWith(
-						resolve('/my-data')
+						resolve('my-data')
 					)
 						? 'bg-ring-600/20 text-ring-400'
 						: 'text-slate-400 hover:bg-earth-800 hover:text-slate-200'} {!$storageMode ||
 					($storageMode === 'cloud' && !$user)
 						? 'pointer-events-none opacity-50'
-						: ''}"
+						: ''}">My Data</a
 				>
-					My Data
-				</a>
 			</nav>
 		</div>
 
@@ -109,11 +106,11 @@
 			</span>
 		</a>
 		<a
-			href={resolve('/logs')}
+			href={resolve('logs')}
 			onclick={preventWhenModeMissing}
 			aria-disabled={!$storageMode || ($storageMode === 'cloud' && !$user)}
 			class="flex flex-1 items-center justify-center text-xs font-medium transition-all {page.url.pathname.startsWith(
-				resolve('/logs')
+				resolve('logs')
 			)
 				? 'text-ring-400'
 				: 'text-slate-400'} {!$storageMode || ($storageMode === 'cloud' && !$user)
@@ -122,7 +119,7 @@
 		>
 			<span class="flex flex-col items-center">
 				<span
-					class="mb-1 h-1 w-8 rounded-full {page.url.pathname.startsWith(resolve('/logs'))
+					class="mb-1 h-1 w-8 rounded-full {page.url.pathname.startsWith(resolve('logs'))
 						? 'bg-ring-400'
 						: 'bg-transparent'}"
 				></span>
@@ -130,11 +127,11 @@
 			</span>
 		</a>
 		<a
-			href={resolve('/my-data')}
+			href={resolve('my-data')}
 			onclick={preventWhenModeMissing}
 			aria-disabled={!$storageMode || ($storageMode === 'cloud' && !$user)}
 			class="flex flex-1 items-center justify-center text-xs font-medium transition-all {page.url.pathname.startsWith(
-				resolve('/my-data')
+				resolve('my-data')
 			)
 				? 'text-ring-400'
 				: 'text-slate-400'} {!$storageMode || ($storageMode === 'cloud' && !$user)
@@ -143,7 +140,7 @@
 		>
 			<span class="flex flex-col items-center">
 				<span
-					class="mb-1 h-1 w-8 rounded-full {page.url.pathname.startsWith(resolve('/my-data'))
+					class="mb-1 h-1 w-8 rounded-full {page.url.pathname.startsWith(resolve('my-data'))
 						? 'bg-ring-400'
 						: 'bg-transparent'}"
 				></span>

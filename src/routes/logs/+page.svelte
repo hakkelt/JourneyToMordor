@@ -9,9 +9,9 @@
 		journeyStore,
 		type LocalStorageSchema,
 		type LogEntry
-	} from '$lib/storage';
-	import { user } from '$lib/stores/auth';
-	import ActivityLog from '$lib/components/ActivityLog.svelte';
+	} from '#lib/storage.ts';
+	import { user } from '#lib/stores/auth.ts';
+	import ActivityLog from '#lib/components/ActivityLog.svelte';
 
 	function handleAddLog(entry: Omit<LocalStorageSchema['logs'][number], 'id'>) {
 		addLog(entry, $user);

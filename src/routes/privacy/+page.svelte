@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import ContactEmail from '#lib/components/ContactEmail.svelte';
 	import { resolve } from '$app/paths';
 
 	onMount(() => {
@@ -56,14 +57,19 @@
 		<div class="space-y-6">
 			<div class="rounded-lg border-l-4 border-shire-500 bg-shire-50 p-4 dark:bg-shire-900/20">
 				<h3 class="mb-2 font-semibold text-shire-900 dark:text-shire-300">Local Mode</h3>
+
 				<ul class="list-disc space-y-2 pl-5 text-shire-800 dark:text-shire-300">
 					<li>All your journey data is stored locally in your browser's local storage</li>
+
 					<li>Your journey data is never sent to us or to any third party</li>
+
 					<li>
 						Loading the app still involves a request to its host, GitHub Pages (see Third-Party
 						Services). Fonts and images are served from there too, not from other companies
 					</li>
+
 					<li>Your data remains on your device only and sign-in is disabled</li>
+
 					<li>
 						If you clear browser data or use another device, progress is not available there unless
 						you manually transfer it
@@ -74,11 +80,15 @@
 
 			<div class="rounded-lg border-l-4 border-ring-500 bg-ring-50 p-4 dark:bg-ring-900/20">
 				<h3 class="mb-2 font-semibold text-ring-900 dark:text-ring-300">Cloud Mode</h3>
+
 				<ul class="list-disc space-y-2 pl-5 text-ring-800 dark:text-ring-300">
 					<li>Your journey data is stored in Firebase Cloud Firestore</li>
+
 					<li>
-						<strong>When used from the browser:</strong> journey data is temporarily cached on your device
-						for offline access only, and automatically removed once you're back online and synced
+						<strong>When used from the browser:</strong>
+
+						journey data is temporarily cached on your device for offline access only, and
+						automatically removed once you're back online and synced
 					</li>
 					<li>
 						<strong>When installed as an app (PWA):</strong> journey data is persistently stored on this
@@ -101,7 +111,7 @@
 		<p class="text-sm text-slate-700 dark:text-slate-300">
 			You choose your storage mode during onboarding and can change it later at any time on the
 			<a
-				href={resolve('/my-data')}
+				href={resolve('my-data')}
 				class="font-semibold text-ring-600 hover:underline dark:text-ring-400 dark:hover:text-ring-300"
 				>My Data</a
 			>
@@ -195,7 +205,7 @@
 			You can request deletion at any time by using the
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
-				href={resolve('/my-data') + '#delete-account'}
+				href={resolve('my-data') + '#delete-account'}
 				class="font-semibold text-ring-600 hover:underline dark:text-ring-400 dark:hover:text-ring-300"
 			>
 				"Delete Account"
@@ -317,7 +327,9 @@
 					<li>
 						You are redirected to the provider's login page (e.g., accounts.google.com for Google)
 					</li>
+
 					<li>The provider authenticates you and may log this login event in their systems</li>
+
 					<li>
 						The provider may collect metadata such as your IP address, device type, and login
 						timestamp
@@ -418,7 +430,7 @@
 			<p class="text-sm text-ring-900 dark:text-ring-300">
 				<strong>💡 Tip:</strong> Visit our
 				<a
-					href={resolve('/my-data')}
+					href={resolve('my-data')}
 					class="font-semibold text-ring-700 underline hover:text-ring-800 dark:text-ring-400 dark:hover:text-ring-300"
 					>My Data</a
 				>
@@ -454,10 +466,13 @@
 		<h2 class="font-serif text-3xl font-normal text-slate-800 dark:text-slate-100">Contact</h2>
 		<p class="text-slate-700 dark:text-slate-300">
 			If you have any questions about this privacy policy, your data, or wish to exercise your GDPR
-			rights, please contact us through the GitHub repository for this project. Everything posted
-			there is public, so do not include personal data such as your email address or user ID:
+			rights, please get in touch:
 		</p>
 		<ul class="mt-3 space-y-2 text-slate-700 dark:text-slate-300">
+			<li>
+				<strong>For privacy concerns or data requests:</strong>
+				<ContactEmail />
+			</li>
 			<li>
 				<strong>For general questions:</strong>
 				<a
@@ -468,17 +483,7 @@
 				>
 					GitHub Discussions
 				</a>
-			</li>
-			<li>
-				<strong>For privacy concerns or data requests:</strong>
-				<a
-					href="https://github.com/hakkelt/JourneyToMordor/issues"
-					target="_blank"
-					rel="noopener noreferrer"
-					class="text-ring-600 hover:underline dark:text-ring-400 dark:hover:text-ring-300"
-				>
-					GitHub Issues
-				</a>
+				(public, so please do not post personal data there)
 			</li>
 		</ul>
 		<p class="mt-3 text-sm text-slate-600 dark:text-slate-400">

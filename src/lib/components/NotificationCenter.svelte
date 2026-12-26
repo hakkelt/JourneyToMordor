@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { notifications, dismissNotification } from '$lib/stores/notifications';
+	import { notifications, dismissNotification } from '#lib/stores/notifications.ts';
 </script>
 
 <div class="pointer-events-none fixed right-4 bottom-4 z-[70] flex max-w-sm flex-col gap-2">

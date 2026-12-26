@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { user } from '$lib/stores/auth';
-	import { auth } from '$lib/firebase';
+	import { user } from '#lib/stores/auth.ts';
+	import { auth } from '#lib/firebase.ts';
 	import { signOut } from 'firebase/auth';
 	import {
 		resetData,
@@ -9,8 +9,8 @@
 		storageMode,
 		syncWithFirestore,
 		startPeriodicSync
-	} from '$lib/storage';
-	import { isOnline } from '$lib/stores/network';
+	} from '#lib/storage.ts';
+	import { isOnline } from '#lib/stores/network.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import AuthModal from './AuthModal.svelte';

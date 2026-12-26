@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { LogEntry, StorageMode } from '$lib/storage';
+	import type { LogEntry, StorageMode } from '#lib/storage.ts';
 	import {
 		CLOUD_MODE_DESC_BROWSER,
 		CLOUD_MODE_DESC_INSTALLED,
@@ -7,14 +7,14 @@
 		LOCAL_MODE_DESC_LINE1,
 		LOCAL_MODE_DESC_LINE2,
 		isInstalledPWA
-	} from '$lib/storage';
-	import { LOCATIONS } from '$lib/data';
+	} from '#lib/storage.ts';
+	import { LOCATIONS } from '#lib/data.ts';
 	import JourneyMap from './JourneyMap.svelte';
-	import { formatDistance } from '$lib/units';
+	import { formatDistance } from '#lib/units.ts';
 	import InstallPrompt from './InstallPrompt.svelte';
-	import whereAreWeGoing from '$lib/assets/where-are-we-going.jpg?enhanced';
+	import whereAreWeGoing from '#lib/assets/where-are-we-going.jpg?enhanced';
 	import { resolve } from '$app/paths';
-	import { user } from '$lib/stores/auth';
+	import { user } from '#lib/stores/auth.ts';
 	import { onMount } from 'svelte';
 
 	interface Props {
@@ -48,6 +48,7 @@
 	let progressPercent = $derived(
 		Math.min(100, (totalDistance / LOCATIONS[LOCATIONS.length - 1].distance) * 100)
 	);
+
 	// Background image
 	let bgImage = $derived(currentLocation.image);
 
@@ -71,7 +72,8 @@
 			src={bgImage}
 			alt={currentLocation.name}
 			class="absolute inset-0 h-full w-full object-cover"
-		/>
+		></enhanced:img>
+
 		<div class="absolute inset-0 bg-gradient-to-t from-earth-900 to-transparent opacity-90"></div>
 
 		<div class="relative z-10 w-full p-6 text-white">
@@ -92,6 +94,7 @@
 				>
 					Total Distance
 				</div>
+
 				<div class="text-2xl font-bold text-slate-800 dark:text-slate-100">
 					{formatDist(totalDistance)}
 					<span class="text-sm font-normal text-slate-500 dark:text-slate-400">{unitLabel}</span>
@@ -118,6 +121,7 @@
 				>
 					Remaining until next stop
 				</div>
+
 				<div class="text-2xl font-bold text-slate-800 dark:text-slate-100">
 					{isFinished ? 'Done!' : `${formatDist(distanceRemaining)} ${unitLabel}`}
 				</div>
@@ -174,15 +178,19 @@
 						> whether your data is stored locally or in the cloud from the box below.
 					</li>
 					<li>
-						Navigate to the <a
-							href={resolve('/logs')}
+						Navigate to the
+
+						<a
+							href={resolve('logs')}
 							onclick={preventWhenModeMissing}
 							aria-disabled={!storageMode || (storageMode === 'cloud' && !$user)}
 							class="inline font-bold text-ring-600 hover:text-ring-700 hover:underline dark:text-ring-400 dark:hover:text-ring-300 {!storageMode ||
 							(storageMode === 'cloud' && !$user)
 								? 'pointer-events-none no-underline opacity-50'
 								: ''}">Logs</a
-						> page.
+						>
+
+						page.
 					</li>
 					<li>Enter your daily distance.</li>
 					<li>Watch your progress on the map and try to keep up with Frodo!</li>
@@ -193,7 +201,7 @@
 						src={whereAreWeGoing}
 						alt="Merry and Pippin asking where they are going"
 						class="h-full w-full object-cover"
-					/>
+					></enhanced:img>
 				</div>
 			</div>
 
@@ -264,7 +272,7 @@
 				<p class="text-center text-sm text-slate-600 dark:text-slate-400">
 					Learn more in our
 					<a
-						href={resolve('/privacy')}
+						href={resolve('privacy')}
 						class="font-semibold text-ring-600 hover:underline dark:text-ring-400 dark:hover:text-ring-300"
 						>Privacy Policy</a
 					>
@@ -288,7 +296,7 @@
 						fill="none"
 						class="stroke-slate-200 dark:stroke-slate-600"
 						stroke-width="10"
-					/>
+					></circle>
 					<circle
 						cx="50"
 						cy="50"
@@ -300,7 +308,7 @@
 						stroke-dashoffset={283 - (283 * progressPercent) / 100}
 						transform="rotate(-90 50 50)"
 						stroke-linecap="round"
-					/>
+					></circle>
 					<text
 						x="50"
 						y="55"
@@ -330,7 +338,8 @@
 							stroke="currentColor"
 							class="h-6 w-6"
 						>
-							<path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+							<path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"
+							></path>
 						</svg>
 					</span>
 				</summary>

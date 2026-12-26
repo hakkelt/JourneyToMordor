@@ -172,6 +172,21 @@ test.describe('Installed PWA – UI descriptions', () => {
 		expect(swUrl).toContain('installed=1');
 	});
 
+	test('should open offline once installed', async ({ page, context }) => {
+		await mockStandaloneMode(page);
+		await page.goto('/');
+		await page.evaluate(async () => {
+			const { active } = await navigator.serviceWorker.ready;
+			if (active?.state !== 'activated') {
+				await new Promise((done) => active?.addEventListener('statechange', done, { once: true }));
+			}
+		});
+
+		await context.setOffline(true);
+		await page.reload();
+		await expect(page.getByRole('heading', { name: 'Welcome, Ringbearer' })).toBeVisible();
+	});
+
 	test('should not register service worker in browser mode', async ({ page }) => {
 		await mockServiceWorkerRegistration(page);
 		await page.goto('/');
@@ -242,12 +257,10 @@ test.describe('Installed PWA – UI descriptions', () => {
 		);
 		expect(warmFetchCount).toBeGreaterThan(0);
 
-		const cachedImageCount = await page.evaluate(async () => {
-			const imageCache = await caches.open('images');
-			const requests = await imageCache.keys();
-			return requests.length;
-		});
-		expect(cachedImageCount).toBeGreaterThan(0);
+		// The first download has only just started at this point, so wait for it to be stored.
+		await expect
+			.poll(() => page.evaluate(async () => (await (await caches.open('images')).keys()).length))
+			.toBeGreaterThan(0);
 	});
 
 	test('should render credits images offline across multiple screen sizes after warm cache', async ({

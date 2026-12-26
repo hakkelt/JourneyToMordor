@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { auth, googleProvider } from '$lib/firebase';
+	import { auth, googleProvider } from '#lib/firebase.ts';
 	import {
 		browserPopupRedirectResolver,
 		signInWithPopup,
