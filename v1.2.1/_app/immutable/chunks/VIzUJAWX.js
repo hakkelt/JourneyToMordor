@@ -1,0 +1,1 @@
+import"./G1iSHG-P.js";
