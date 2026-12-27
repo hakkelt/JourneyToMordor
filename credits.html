@@ -11,36 +11,48 @@
 		<link rel="apple-touch-icon" href="apple-touch-icon.png" />
 		<meta name="theme-color" content="#1a1a1a" />
 		<title>Journey to Mordor</title>
+		<meta http-equiv="content-security-policy" content="default-src 'self'; frame-src https://journeytomordor-98c3d.firebaseapp.com; worker-src 'self'; connect-src 'self' https://*.googleapis.com https://apis.google.com; font-src 'self' data:; img-src 'self' data: blob: https://*.googleusercontent.com; manifest-src 'self'; object-src 'none'; script-src 'self' https://apis.google.com 'sha256-efMLewKF1616icLtEfjhIVTWIW0JNltmzGPKkq/jOlU='; style-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'">
+		<link href="./_app/immutable/entry/start.B9-nIC5Z.js" rel="modulepreload">
+		<link href="./_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/Tajvzt7p.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/BZcYE493.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/CCRyhMTw.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/CYI6VzEk.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/hB_0iXrc.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/B6jXwlXi.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/DYrviY11.js" rel="modulepreload">
+		<link href="./_app/immutable/entry/app.B8OV-xYJ.js" rel="modulepreload">
+		<link href="./_app/immutable/nodes/0.BA8M5Dfy.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/P3Pd_6ND.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/1ay76X5d.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/DoE77P4j.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/cB4Nz1nT.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/B3JKYLyO.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/VQD9rMVn.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/BbI-D_ax.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/CeS0fsk_.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/CWdH5XKH.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/D-ux-IzY.js" rel="modulepreload">
+		<link href="./_app/immutable/nodes/3.CudsDbWn.js" rel="modulepreload">
 		
-		<link rel="modulepreload" href="./_app/immutable/entry/start.BoMWinCF.js">
-		<link rel="modulepreload" href="./_app/immutable/chunks/BbyIN7OD.js">
-		<link rel="modulepreload" href="./_app/immutable/chunks/CEJXsjvH.js">
-		<link rel="modulepreload" href="./_app/immutable/chunks/e8EwOlgg.js">
-		<link rel="modulepreload" href="./_app/immutable/chunks/C0Nh3Zgg.js">
-		<link rel="modulepreload" href="./_app/immutable/chunks/B9HHiifx.js">
-		<link rel="modulepreload" href="./_app/immutable/entry/app.0UPXye9x.js">
-		<link rel="modulepreload" href="./_app/immutable/chunks/B-xMOXeo.js">
-		<link rel="modulepreload" href="./_app/immutable/chunks/D9HiVuw7.js">
-		<link rel="modulepreload" href="./_app/immutable/chunks/C2UKkWen.js">
-		<link rel="modulepreload" href="./_app/immutable/chunks/CXdtnF5W.js">
-		<link rel="modulepreload" href="./_app/immutable/chunks/BxHmhyRy.js">
+		<link href="./_app/immutable/assets/0.B4cWz9P6.css" rel="stylesheet">
 	</head>
 
 	<body data-sveltekit-preload-data="hover">
 		<div style="display: contents">
 			<script>
 				{
-					__sveltekit_n0r80i = {
+					__sveltekit_1mjzv04 = {
 						base: new URL(".", location).pathname.slice(0, -1),
+						version: "1798375387658",
 						assets: "/JourneyToMordor"
 					};
 
 					const element = document.currentScript.parentElement;
 
-					Promise.all([
-						import("./_app/immutable/entry/start.BoMWinCF.js"),
-						import("./_app/immutable/entry/app.0UPXye9x.js")
-					]).then(([kit, app]) => {
+					import("./_app/immutable/entry/start.B9-nIC5Z.js").then(async (kit) => {
+						kit.init(__sveltekit_1mjzv04);
+						const app = await import("./_app/immutable/entry/app.B8OV-xYJ.js");
 						kit.start(app, element);
 					});
 				}
