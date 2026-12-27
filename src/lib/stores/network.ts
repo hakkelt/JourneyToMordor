@@ -11,6 +11,9 @@ export const isOnline = writable(browser ? navigator.onLine : true);
  */
 export const hasPendingSync = writable(false);
 
+/** True while the last attempt to save to the cloud failed although the device is online. */
+export const syncFailed = writable(false);
+
 if (browser) {
 	// Update online status when network status changes
 	window.addEventListener('online', () => {

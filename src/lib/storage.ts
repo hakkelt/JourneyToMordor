@@ -1,35 +1,22 @@
-export interface LogEntry {
-	id: number;
-	date: string; // YYYY-MM-DD
-	distance: number; // in km
-	note?: string;
-}
-
-export interface LocalStorageSchema {
-	logs: LogEntry[];
-	unit: 'km' | 'miles';
-	deletedLogIds: number[];
-	/** Absent until the user changes how they are compared with Frodo. */
-	pace?: PaceSettings;
-}
-
 export type StorageMode = 'local' | 'cloud';
 
 import { get, writable } from 'svelte/store';
 import { auth, db } from './firebase';
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { type User, deleteUser } from 'firebase/auth';
-import { newerPace, normalizePace, type PaceSettings } from './pace';
-import { isOnline, hasPendingSync } from './stores/network';
+import type { PaceSettings } from './pace';
+import { isOnline, hasPendingSync, syncFailed } from './stores/network';
+import {
+	DEFAULT_STATE,
+	mergeData,
+	normalizeData,
+	type LocalStorageSchema,
+	type LogEntry
+} from './journey-data';
 import { CLOUD_PENDING_USER_KEY, STORAGE_KEY, STORAGE_MODE_KEY } from './storage.keys';
 
-export { STORAGE_KEY, STORAGE_MODE_KEY, CLOUD_PENDING_USER_KEY };
-
-export const DEFAULT_STATE: LocalStorageSchema = {
-	logs: [],
-	unit: 'km',
-	deletedLogIds: []
-};
+export { STORAGE_KEY, STORAGE_MODE_KEY, CLOUD_PENDING_USER_KEY, DEFAULT_STATE };
+export type { LocalStorageSchema, LogEntry };
 
 export const journeyStore = writable<LocalStorageSchema>(DEFAULT_STATE);
 export const storageMode = writable<StorageMode | null>(null);
@@ -90,37 +77,6 @@ export function loadData(): LocalStorageSchema {
 
 	journeyStore.set(data);
 	return data;
-}
-
-/**
- * Rebuilds a log entry from untrusted data (localStorage or Firestore), or returns null if it is
- * unusable. An absent note is left out entirely, because Firestore rejects `undefined` values.
- */
-function normalizeLog(input: unknown): LogEntry | null {
-	if (typeof input !== 'object' || input === null) return null;
-	const { id, date, distance, note } = input as Partial<LogEntry>;
-	if (!Number.isFinite(id) || !Number.isFinite(distance) || (distance as number) < 0) return null;
-	if (typeof date !== 'string' || Number.isNaN(Date.parse(date))) return null;
-
-	const log: LogEntry = { id: id as number, date, distance: distance as number };
-	if (typeof note === 'string') log.note = note;
-	return log;
-}
-
-function normalizeData(input: unknown): LocalStorageSchema {
-	const parsed =
-		typeof input === 'object' && input !== null ? (input as Partial<LocalStorageSchema>) : {};
-	const pace = normalizePace(parsed.pace);
-	return {
-		logs: Array.isArray(parsed.logs)
-			? parsed.logs.map(normalizeLog).filter((log) => log !== null)
-			: [],
-		unit: parsed.unit === 'miles' ? 'miles' : 'km',
-		deletedLogIds: Array.isArray(parsed.deletedLogIds)
-			? parsed.deletedLogIds.filter((id) => Number.isFinite(id))
-			: [],
-		...(pace && { pace })
-	};
 }
 
 export function loadStorageMode(): StorageMode | null {
@@ -189,6 +145,62 @@ export async function changeStorageMode(
 	}
 }
 
+// The journey as last confirmed by the cloud. Every change creates a new object, so comparing
+// references is enough to see whether something is still unsaved.
+let lastSynced: LocalStorageSchema | null = null;
+
+/** Whether signing out now would lose changes that have not reached the cloud. */
+export function hasUnsyncedChanges(): boolean {
+	const current = get(journeyStore);
+	return get(storageMode) === 'cloud' && current !== DEFAULT_STATE && current !== lastSynced;
+}
+
+/** False once the user signed out, switched account or left cloud mode during a request. */
+function isStillSyncing(user: User): boolean {
+	const currentUid = auth.currentUser?.uid ?? user.uid;
+	return get(storageMode) === 'cloud' && currentUid === user.uid;
+}
+
+/**
+ * Reads the cloud copy, merges it with the current journey and writes the result back. The copy on
+ * this device is dropped only after the cloud has confirmed the very data that is on screen.
+ */
+async function readMergeWrite(user: User): Promise<void> {
+	const userDocRef = doc(db, 'users', user.uid);
+
+	for (;;) {
+		const docSnap = await getDoc(userDocRef);
+		if (!isStillSyncing(user)) return;
+
+		// Read the store only now, to include changes made while waiting for the cloud.
+		const local = get(journeyStore);
+		const remote = docSnap.exists() ? normalizeData(docSnap.data()) : null;
+		// Without local data, take the cloud copy as it is instead of merging in default settings.
+		const merged = remote && local !== DEFAULT_STATE ? mergeData(local, remote) : (remote ?? local);
+		journeyStore.set(merged);
+		saveData(merged, user);
+
+		if (!remote || JSON.stringify(merged) !== JSON.stringify(remote)) {
+			await setDoc(userDocRef, normalizeData(merged));
+			if (!isStillSyncing(user)) return;
+		}
+
+		if (get(journeyStore) === merged) {
+			lastSynced = merged;
+			break;
+		}
+		// Something changed during the write: go again so that it is saved too.
+	}
+
+	hasPendingSync.set(false);
+	syncFailed.set(false);
+	if (!isInstalledPWA()) {
+		clearPendingCloudCache(false);
+	}
+}
+
+let running: { uid: string; promise: Promise<void> } | null = null;
+
 export async function syncWithFirestore(user: User): Promise<void> {
 	if (!user) return;
 	const mode = get(storageMode);
@@ -201,40 +213,22 @@ export async function syncWithFirestore(user: User): Promise<void> {
 		return;
 	}
 
-	const userDocRef = doc(db, 'users', user.uid);
-	const localData = get(journeyStore);
+	// One sync at a time. The running one picks up any change made in the meantime.
+	if (running?.uid === user.uid) return running.promise;
 
-	try {
-		const docSnap = await getDoc(userDocRef);
-
-		if (docSnap.exists()) {
-			const remoteData = normalizeData(docSnap.data());
-			const merged = mergeData(localData, remoteData);
-
-			// Update local
-			journeyStore.set(merged);
-			saveData(merged, user);
-
-			// Update remote if different
-			if (JSON.stringify(merged) !== JSON.stringify(remoteData)) {
-				await setDoc(userDocRef, normalizeData(merged));
-			}
-		} else {
-			// No remote data, upload local
-			await setDoc(userDocRef, normalizeData(localData));
-			saveData(localData, user);
-		}
-
-		// Clear pending sync flag on successful sync
-		hasPendingSync.set(false);
-		if (!isInstalledPWA()) {
-			clearPendingCloudCache(false);
-		}
-	} catch (e) {
-		console.error('Sync failed:', e);
-		// Mark as pending sync if it failed
-		hasPendingSync.set(true);
-	}
+	const promise = readMergeWrite(user)
+		.catch((e) => {
+			console.error('Sync failed:', e);
+			if (!isStillSyncing(user)) return;
+			// The copy on this device stays, and the periodic sync tries again.
+			hasPendingSync.set(true);
+			syncFailed.set(true);
+		})
+		.finally(() => {
+			if (running?.promise === promise) running = null;
+		});
+	running = { uid: user.uid, promise };
+	return promise;
 }
 
 // Periodic sync interval in milliseconds (5 seconds)
@@ -266,67 +260,19 @@ export function startPeriodicSync(user: User): () => void {
 	};
 }
 
-function mergeData(local: LocalStorageSchema, remote: LocalStorageSchema): LocalStorageSchema {
-	const deletedSet = new Set<number>([...local.deletedLogIds, ...remote.deletedLogIds]);
-	const uniqueLogsMap = new Map<number, LogEntry>();
-
-	for (const log of local.logs) {
-		if (!deletedSet.has(log.id)) {
-			uniqueLogsMap.set(log.id, log);
-		}
-	}
-
-	for (const log of remote.logs) {
-		if (!deletedSet.has(log.id) && !uniqueLogsMap.has(log.id)) {
-			uniqueLogsMap.set(log.id, log);
-		}
-	}
-
-	const unifiedLogs = Array.from(uniqueLogsMap.values()).sort(
-		(a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.id - a.id
-	);
-
-	const pace = newerPace(local.pace, remote.pace);
-	const mergedData: LocalStorageSchema = {
-		logs: unifiedLogs,
-		unit: local.unit,
-		deletedLogIds: Array.from(deletedSet).sort((a, b) => b - a),
-		...(pace && { pace })
-	};
-
-	return mergedData;
-}
-
-async function syncOrQueue(user: User | null | undefined, data: LocalStorageSchema) {
-	const mode = get(storageMode);
-	if (!mode || mode === 'local') return;
-
-	if (user) {
-		if (get(isOnline)) {
-			const userDocRef = doc(db, 'users', user.uid);
-			setDoc(userDocRef, normalizeData(data)).catch((e) =>
-				console.error('Failed to save to firestore', e)
-			);
-			if (!isInstalledPWA()) {
-				clearPendingCloudCache(false);
-			}
-		} else {
-			cachePendingCloudData(data, user.uid);
-			hasPendingSync.set(true);
-		}
-	}
+/** Sends a change to the cloud. `saveData` has already stored it on this device. */
+function syncOrQueue(user: User | null | undefined): void {
+	if (get(storageMode) !== 'cloud' || !user) return;
+	void syncWithFirestore(user);
 }
 
 export function saveData(data: LocalStorageSchema, currentUser?: User | null): void {
 	if (!isBrowser()) return;
 
 	if (get(storageMode) === 'cloud') {
-		// Always cache data locally in cloud mode for offline access
+		// Keep a copy on this device until the cloud has confirmed the data.
 		if (currentUser) {
 			cachePendingCloudData(data, currentUser.uid);
-		}
-		if (!get(isOnline)) {
-			return;
 		}
 		return;
 	}
@@ -351,7 +297,7 @@ export function addLog(entry: Omit<LogEntry, 'id'>, currentUser?: User | null): 
 	saveData(updated, currentUser);
 	journeyStore.set(updated);
 
-	syncOrQueue(currentUser, updated);
+	syncOrQueue(currentUser);
 
 	return updated;
 }
@@ -366,7 +312,7 @@ export function deleteLog(id: number, currentUser?: User | null): LocalStorageSc
 	saveData(updated, currentUser);
 	journeyStore.set(updated);
 
-	syncOrQueue(currentUser, updated);
+	syncOrQueue(currentUser);
 
 	return updated;
 }
@@ -385,7 +331,7 @@ export function deleteAllLogs(currentUser?: User | null): LocalStorageSchema {
 	saveData(updated, currentUser);
 	journeyStore.set(updated);
 
-	syncOrQueue(currentUser, updated);
+	syncOrQueue(currentUser);
 	return updated;
 }
 
@@ -401,7 +347,7 @@ export function importLogs(newLogs: LogEntry[], currentUser?: User | null): Loca
 	saveData(updated, currentUser);
 	journeyStore.set(updated);
 
-	syncOrQueue(currentUser, updated);
+	syncOrQueue(currentUser);
 	return updated;
 }
 
@@ -414,7 +360,7 @@ export function setUnit(unit: 'km' | 'miles', currentUser?: User | null): LocalS
 	saveData(updated, currentUser);
 	journeyStore.set(updated);
 
-	syncOrQueue(currentUser, updated);
+	syncOrQueue(currentUser);
 	return updated;
 }
 
@@ -429,7 +375,7 @@ export function setPace(
 	saveData(updated, currentUser);
 	journeyStore.set(updated);
 
-	syncOrQueue(currentUser, updated);
+	syncOrQueue(currentUser);
 	return updated;
 }
 
@@ -438,8 +384,7 @@ export function resetData(): LocalStorageSchema {
 		localStorage.removeItem(STORAGE_KEY);
 		localStorage.removeItem(STORAGE_MODE_KEY);
 	}
-	clearPendingCloudCache(false);
-	journeyStore.set(DEFAULT_STATE);
+	clearPendingCloudCache(true);
 	return DEFAULT_STATE;
 }
 
@@ -469,6 +414,8 @@ export function clearPendingCloudCache(resetStore: boolean = false): void {
 	}
 
 	if (resetStore) {
+		hasPendingSync.set(false);
+		syncFailed.set(false);
 		journeyStore.set(DEFAULT_STATE);
 	}
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './layout.css';
 	import Header from '#lib/components/Header.svelte';
+	import SyncWarning from '#lib/components/SyncWarning.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
 	import { isInstalledPWA, loadData, loadStorageMode, storageMode } from '#lib/storage.ts';
 	import { isOnline } from '#lib/stores/network.ts';
@@ -112,6 +113,7 @@
 
 	<main class="flex-grow p-4 md:p-6">
 		<div class="mx-auto max-w-4xl">
+			<SyncWarning />
 			{@render children()}
 		</div>
 	</main>

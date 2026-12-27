@@ -87,8 +87,8 @@
 					<li>
 						<strong>When used from the browser:</strong>
 
-						journey data is temporarily cached on your device for offline access only, and
-						automatically removed once you're back online and synced
+						journey data is cached on your device only until it is saved in the cloud, and then
+						removed automatically
 					</li>
 					<li>
 						<strong>When installed as an app (PWA):</strong> journey data is persistently stored on this

@@ -11,6 +11,7 @@ import {
 	setPace,
 	setUnit,
 	getStartDate,
+	hasUnsyncedChanges,
 	resetData,
 	deleteUserAccount,
 	syncWithFirestore,
@@ -30,7 +31,7 @@ import {
 } from './storage';
 import type { User } from 'firebase/auth';
 import { get } from 'svelte/store';
-import { isOnline, hasPendingSync } from './stores/network';
+import { isOnline, hasPendingSync, syncFailed } from './stores/network';
 
 vi.mock('./firebase', () => ({
 	db: {},
@@ -555,20 +556,116 @@ describe('Storage', () => {
 			expect(localStorageMock.getItem(CLOUD_PENDING_USER_KEY)).toBeNull();
 		});
 
-		it('should clear local cache after addLog when online and not installed', async () => {
-			const { setDoc } = await import('firebase/firestore');
-			(setDoc as any).mockResolvedValue(undefined);
+		const remoteCopy = (data: object) => ({ exists: () => true, data: () => data }) as any;
+		const history = {
+			logs: [{ id: 1, date: '2023-01-01', distance: 40 }],
+			unit: 'miles',
+			deletedLogIds: []
+		};
+		const cachedLogs = () => JSON.parse(localStorageMock.getItem(STORAGE_KEY) ?? '{}').logs;
+		/** Lets a sync started in the background run until it waits for the cloud. */
+		const settle = () => new Promise((done) => setTimeout(done));
 
-			// Pre-seed a pending cache entry
-			localStorageMock.setItem(
-				STORAGE_KEY,
-				JSON.stringify({ logs: [], unit: 'km', deletedLogIds: [] })
-			);
-			localStorageMock.setItem(CLOUD_PENDING_USER_KEY, 'browser-user-456');
+		it('keeps the local copy until the cloud has confirmed the new log', async () => {
+			const { setDoc } = await import('firebase/firestore');
+			let confirmSave = () => {};
+			vi.mocked(setDoc).mockReturnValueOnce(new Promise((done) => (confirmSave = done)));
 
 			addLog({ date: '2023-03-01', distance: 5 }, mockUser);
+			await settle();
+			expect(cachedLogs()).toHaveLength(1);
+			expect(hasUnsyncedChanges()).toBe(true);
 
+			confirmSave();
+			await settle();
 			expect(localStorageMock.getItem(CLOUD_PENDING_USER_KEY)).toBeNull();
+			expect(localStorageMock.getItem(STORAGE_KEY)).toBeNull();
+			expect(hasUnsyncedChanges()).toBe(false);
+		});
+
+		it.each(['getDoc', 'setDoc'] as const)(
+			'keeps the local copy and warns when %s fails, then recovers',
+			async (request) => {
+				const firestore = await import('firebase/firestore');
+				const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+				vi.mocked(firestore[request] as any).mockRejectedValueOnce(new Error('permission-denied'));
+
+				addLog({ date: '2023-03-01', distance: 5 }, mockUser);
+				await settle();
+				expect(cachedLogs()).toHaveLength(1);
+				expect(get(syncFailed)).toBe(true);
+				expect(hasUnsyncedChanges()).toBe(true);
+
+				await syncWithFirestore(mockUser);
+				expect(get(syncFailed)).toBe(false);
+				expect(localStorageMock.getItem(STORAGE_KEY)).toBeNull();
+				log.mockRestore();
+			}
+		);
+
+		it('does not overwrite the cloud history with a log added before it was loaded', async () => {
+			const { getDoc, setDoc } = await import('firebase/firestore');
+			vi.mocked(getDoc).mockResolvedValueOnce(remoteCopy(history));
+
+			addLog({ date: '2023-03-01', distance: 5 }, mockUser);
+			await settle();
+
+			const saved = vi.mocked(setDoc).mock.calls.at(-1)?.[1] as { logs: { distance: number }[] };
+			expect(saved.logs.map((log) => log.distance)).toEqual([5, 40]);
+		});
+
+		it('keeps and saves a log added while a sync is running', async () => {
+			const { getDoc, setDoc } = await import('firebase/firestore');
+			let answer: (snapshot: any) => void = () => {};
+			vi.mocked(getDoc).mockReturnValueOnce(new Promise((done) => (answer = done)));
+
+			const sync = syncWithFirestore(mockUser);
+			addLog({ date: '2023-03-01', distance: 5 }, mockUser);
+			answer(remoteCopy(history));
+			await sync;
+
+			expect(get(journeyStore).logs).toHaveLength(2);
+			const saved = vi.mocked(setDoc).mock.calls.at(-1)?.[1] as { logs: unknown[] };
+			expect(saved.logs).toHaveLength(2);
+		});
+
+		it('saves a log added while the previous one is being written', async () => {
+			const { setDoc } = await import('firebase/firestore');
+			let confirmSave = () => {};
+			vi.mocked(setDoc).mockReturnValueOnce(new Promise((done) => (confirmSave = done)));
+
+			addLog({ date: '2023-03-01', distance: 5 }, mockUser);
+			await settle();
+			importLogs([...get(journeyStore).logs, { id: 7, date: '2023-03-02', distance: 6 }], mockUser);
+			confirmSave();
+			await settle();
+
+			const saved = vi.mocked(setDoc).mock.calls.at(-1)?.[1] as { logs: unknown[] };
+			expect(saved.logs).toHaveLength(2);
+			expect(hasUnsyncedChanges()).toBe(false);
+		});
+
+		it('ignores the answer of the cloud after signing out', async () => {
+			const { getDoc, setDoc } = await import('firebase/firestore');
+			let answer: (snapshot: any) => void = () => {};
+			vi.mocked(getDoc).mockReturnValueOnce(new Promise((done) => (answer = done)));
+
+			const sync = syncWithFirestore(mockUser);
+			resetData();
+			resetStorageMode();
+			answer(remoteCopy(history));
+			await sync;
+
+			expect(get(journeyStore).logs).toEqual([]);
+			expect(setDoc).not.toHaveBeenCalled();
+			expect(localStorageMock.getItem(STORAGE_KEY)).toBeNull();
+		});
+
+		it('takes over the unit from the cloud in a fresh browser session', async () => {
+			const { getDoc } = await import('firebase/firestore');
+			vi.mocked(getDoc).mockResolvedValueOnce(remoteCopy(history));
+			await syncWithFirestore(mockUser);
+			expect(get(journeyStore).unit).toBe('miles');
 		});
 	});
 

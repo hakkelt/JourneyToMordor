@@ -3,7 +3,7 @@
 	import { formatDistance, toKm } from '#lib/units.ts';
 	import { convertToCSV, downloadCSV, parseCSV } from '#lib/csv.ts';
 	import { user } from '#lib/stores/auth.ts';
-	import { isOnline, hasPendingSync } from '#lib/stores/network.ts';
+	import { isOnline, hasPendingSync, syncFailed } from '#lib/stores/network.ts';
 	import { notify } from '#lib/stores/notifications.ts';
 
 	interface Props {
@@ -122,7 +122,7 @@
 	let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
 	$effect(() => {
-		const actuallySyncing = $user && $isOnline && $hasPendingSync;
+		const actuallySyncing = $user && $isOnline && $hasPendingSync && !$syncFailed;
 
 		// Clear existing timer if any
 		if (hideTimer) {
@@ -147,7 +147,7 @@
 					const delay = Math.max(0, 3000 - elapsed);
 
 					hideTimer = setTimeout(() => {
-						if (!$hasPendingSync) {
+						if (!$hasPendingSync || $syncFailed) {
 							showSyncBanner = false;
 						}
 					}, delay);

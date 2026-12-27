@@ -3,6 +3,7 @@
 	import { auth } from '#lib/firebase.ts';
 	import { signOut } from 'firebase/auth';
 	import {
+		hasUnsyncedChanges,
 		resetData,
 		resetStorageMode,
 		setStorageMode,
@@ -37,6 +38,12 @@
 	async function logout() {
 		if (!$isOnline) return;
 		const wasCloudMode = $storageMode === 'cloud';
+		if (
+			hasUnsyncedChanges() &&
+			!confirm('Some changes may not be saved in the cloud yet and would be lost. Sign out anyway?')
+		) {
+			return;
+		}
 		await signOut(auth);
 		if (wasCloudMode) {
 			resetData();
