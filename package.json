@@ -54,7 +54,7 @@
 		"@fontsource/bilbo-swash-caps": "^6.0.0",
 		"@fontsource/cinzel": "^6.0.0",
 		"@fontsource/lato": "^6.0.0",
-		"firebase": "^12.19.0"
+		"firebase": "^13.5.1"
 	},
 	"imports": {
 		"#lib": "./src/lib/index.ts",
